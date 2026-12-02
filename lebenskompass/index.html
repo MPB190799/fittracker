@@ -164,7 +164,8 @@ svg text{font-family:'IBM Plex Mono',monospace;fill:var(--muted);font-size:10px}
 /* Kleine Handys: Navigation, Titel, Reiter und Diagramm-Beschriftungen lesbar halten */
 @media (max-width:560px){
   #app svg{overflow:visible}
-  svg text{font-size:14px}
+  svg text{font-size:11px}
+  .radar-wrap svg text{font-size:16px}
   .ring{width:76px;height:76px}
   .hzp{flex-wrap:nowrap}.hzp button{flex:1;padding:7px 4px;letter-spacing:.06em}
   .steps{gap:8px}.steps div{letter-spacing:.08em;padding:11px 2px}
@@ -254,6 +255,11 @@ function stamp(){
 function save(){stamp();persist();scheduleSync();}
 
 /* ====== Hilfen ====== */
+function isMob(){return (window.innerWidth||999)<=560;}
+// Am Handy Diagramme in echter Pixelbreite zeichnen statt herunterzuskalieren -> Schrift & Balken lesbar.
+function chartW(def){var a=document.getElementById('app'),w=a?a.clientWidth-82:0;return (w>0&&w<def)?Math.max(240,Math.round(w)):def;}
+function wrapLbl(t){if(!isMob()||t.length<=14)return [t];var w=t.split(' '),a='',i=0,lim=Math.ceil(t.length/2)+2;while(i<w.length&&(a+' '+w[i]).trim().length<=lim){a=(a+' '+w[i]).trim();i++;}if(!a){a=w[0];i=1;}var b=w.slice(i).join(' ');return b?[a,b]:[a];}
+function lblText(x,y,anc,t,extra){var p=wrapLbl(t),y0=p.length>1?y-7:y;return '<text x="'+x+'" y="'+y0+'" text-anchor="'+anc+'"'+(extra||'')+'>'+p.map(function(q,k){return '<tspan x="'+x+'"'+(k?' dy="1.15em"':'')+'>'+esc(q)+'</tspan>';}).join('')+'</text>';}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad(n){return n<10?'0'+n:''+n;}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
@@ -413,11 +419,11 @@ function timePlan(dt){
   return '<div class="card"><h2>Zeitplan</h2><span class="prompt">Wie sieht mein Tag aus?</span><div class="tplan">'+HOURS.map(function(hh){return '<span>'+hh+':00</span><input type="text" data-i="plan" data-dt="'+dt+'" data-k="'+hh+'" maxlength="80" value="'+esc(pl[hh]||'')+'" autocomplete="off">';}).join('')+'</div></div>';
 }
 function wheelRadar(cur,prev){
-  var areas=state.areas.slice(),n=areas.length,W=600,H=380,cx=W/2,cy=H/2,R=128,g='',lab='',i;
+  var areas=state.areas.slice(),n=areas.length,mob=isMob(),W=mob?440:600,H=mob?320:380,cx=W/2,cy=H/2,R=mob?92:128,g='',lab='',i;
   function pt(k,v){var a=-Math.PI/2+2*Math.PI*k/n;return {x:cx+Math.cos(a)*R*v/10,y:cy+Math.sin(a)*R*v/10,a:a};}
   [2.5,5,7.5,10].forEach(function(v){g+='<polygon points="'+areas.map(function(_,k){var p=pt(k,v);return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ')+'" fill="none" stroke="#1d1d33"/>';});
   for(i=0;i<n;i++){var p=pt(i,10),q=pt(i,11.6);g+='<line x1="'+cx+'" y1="'+cy+'" x2="'+p.x.toFixed(1)+'" y2="'+p.y.toFixed(1)+'" stroke="#1d1d33"/>';
-    var an=Math.abs(Math.cos(q.a))<.2?'middle':(Math.cos(q.a)>0?'start':'end');lab+='<text x="'+q.x.toFixed(1)+'" y="'+(q.y+4).toFixed(1)+'" text-anchor="'+an+'">'+esc(areas[i])+(typeof cur[areas[i]]==='number'?' · '+cur[areas[i]]:'')+'</text>';}
+    var an=Math.abs(Math.cos(q.a))<.2?'middle':(Math.cos(q.a)>0?'start':'end');lab+=lblText(q.x.toFixed(1),+(q.y+4).toFixed(1),an,areas[i]+(typeof cur[areas[i]]==='number'?' · '+cur[areas[i]]:''));}
   function poly(vals,st){var ps=areas.map(function(a,k){var p=pt(k,typeof vals[a]==='number'?vals[a]:0);return p.x.toFixed(1)+','+p.y.toFixed(1);}).join(' ');return '<polygon points="'+ps+'" '+st+'/>';}
   return '<div class="radar-wrap"><svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Lebensrad">'+g+(prev?poly(prev,'fill="none" stroke="#6b6b85" stroke-dasharray="4 4" stroke-width="1.3"'):'')+poly(cur,'fill="rgba(212,175,55,.18)" stroke="#D4AF37" stroke-width="2"')+lab+'</svg></div>'+
     '<div class="legend"><span><i style="background:#D4AF37"></i>diese Woche</span>'+(prev?'<span><i style="background:#6b6b85"></i>Vorwoche</span>':'')+'</div>';
@@ -472,7 +478,7 @@ function compassRadar(){
   days.forEach(function(dt){tasksOf(dt).forEach(function(t){if(t.done&&t.area&&agg.hasOwnProperty(t.area))agg[t.area]++;});});
   var max=Math.max.apply(null,areas.map(function(a){return agg[a];}));
   if(n<3||!max)return '<div class="hint">Sobald du Aufgaben erledigst, zeigt der Kompass hier, welche Lebensbereiche du pflegst.</div>';
-  var W=600,H=380,cx=W/2,cy=H/2,R=128,i,ring='',spokes='',labels='',pts=[];
+  var mob=isMob(),W=mob?440:600,H=mob?320:380,cx=W/2,cy=H/2,R=mob?92:128,i,ring='',spokes='',labels='',pts=[];
   [0.25,0.5,0.75,1].forEach(function(f){
     var p=[];for(i=0;i<n;i++){var a=-Math.PI/2+i*2*Math.PI/n;p.push((cx+R*f*Math.cos(a)).toFixed(1)+','+(cy+R*f*Math.sin(a)).toFixed(1));}
     ring+='<polygon points="'+p.join(' ')+'" fill="none" stroke="'+(f===1?'rgba(212,175,55,.4)':'rgba(212,175,55,.14)')+'" stroke-width="1"/>';
@@ -481,8 +487,8 @@ function compassRadar(){
     var a=-Math.PI/2+i*2*Math.PI/n,v=agg[areas[i]]/max,x=cx+R*Math.cos(a),y=cy+R*Math.sin(a);
     spokes+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="rgba(212,175,55,.14)"/>';
     pts.push({x:(cx+R*v*Math.cos(a)).toFixed(1),y:(cy+R*v*Math.sin(a)).toFixed(1),n:agg[areas[i]],a:areas[i]});
-    var lx=cx+(R+26)*Math.cos(a),ly=cy+(R+26)*Math.sin(a),anc=Math.abs(Math.cos(a))<.25?'middle':(Math.cos(a)>0?'start':'end');
-    labels+='<text x="'+lx.toFixed(1)+'" y="'+(ly+3).toFixed(1)+'" text-anchor="'+anc+'" class="rl" style="fill:#bdbdd0">'+esc(areas[i])+'</text>';
+    var lx=cx+(R+(mob?16:26))*Math.cos(a),ly=cy+(R+(mob?16:26))*Math.sin(a),anc=Math.abs(Math.cos(a))<.25?'middle':(Math.cos(a)>0?'start':'end');
+    labels+=lblText(lx.toFixed(1),+(ly+3).toFixed(1),anc,areas[i],' class="rl" style="fill:#bdbdd0"');
   }
   var poly=pts.map(function(p){return p.x+','+p.y;}).join(' ');
   var dots=pts.map(function(p){return '<circle cx="'+p.x+'" cy="'+p.y+'" r="4" fill="#D4AF37"><title>'+esc(p.a+': '+p.n)+'</title></circle>';}).join('');
@@ -501,22 +507,22 @@ function heatmap(){
 function weekBars(){
   var t=today(),mon=mondayOf(t),W=8,i,bars='';
   var data=[];for(i=W-1;i>=0;i--){var ws=addDays(mon,-7*i),days=range(addDays(ws,6),7).filter(function(dt){return dt<=t;});data.push({ws:ws,q:quoteOver(days)});}
-  var w=560,h=150,bw=40,gap=(w-W*bw)/(W+1);
+  var w=chartW(560),h=150,bw=Math.min(40,w/W*0.62),gap=(w-W*bw)/(W+1),thin=w<420;
   data.forEach(function(d,k){
     var x=gap+k*(bw+gap),bh=d.q===null?0:Math.max(2,d.q*100);
     bars+='<rect x="'+x.toFixed(1)+'" y="'+(110-bh).toFixed(1)+'" width="'+bw+'" height="'+bh.toFixed(1)+'" rx="5" fill="'+(d.q===null?'#17172b':colFor(d.q))+'"/>'+
       '<text x="'+(x+bw/2).toFixed(1)+'" y="'+(d.q===null?106:104-bh).toFixed(1)+'" text-anchor="middle">'+(d.q===null?'–':Math.round(d.q*100)+'%')+'</text>'+
-      '<text x="'+(x+bw/2).toFixed(1)+'" y="130" text-anchor="middle">'+esc(shortDate(d.ws))+'</text>';
+      (thin&&(W-1-k)%2?'':'<text x="'+(x+bw/2).toFixed(1)+'" y="130" text-anchor="middle">'+esc(shortDate(d.ws))+'</text>');
   });
   return '<svg viewBox="0 0 '+w+' '+h+'" width="100%" role="img" aria-label="Erledigt-Quote pro Woche">'+bars+'<line x1="0" y1="110.5" x2="'+w+'" y2="110.5" stroke="#23233a"/></svg>';
 }
 function lineChart(key){
-  var days=range(today(),30),pts=[],w=560,h=170,L=24,R=8,T=10,B=24;
+  var days=range(today(),30),pts=[],w=chartW(560),h=170,L=24,R=8,T=10,B=24;
   days.forEach(function(dt,k){var d=state.days[dt];if(d&&d.ratings&&typeof d.ratings[key]==='number')pts.push({k:k,v:d.ratings[key],dt:dt});});
   function X(k){return L+k*(w-L-R)/29;} function Y(v){return T+(10-v)*(h-T-B)/9;}
   var g='',v;
   for(v=1;v<=10;v+=3)g+='<line x1="'+L+'" x2="'+(w-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'" stroke="#17172b"/><text x="0" y="'+(Y(v)+3).toFixed(1)+'">'+v+'</text>';
-  [0,7,14,21,29].forEach(function(k){g+='<text x="'+X(k).toFixed(1)+'" y="'+(h-6)+'" text-anchor="'+(k===29?'end':(k===0?'start':'middle'))+'">'+esc(shortDate(days[k]))+'</text>';});
+  (w<420?[0,14,29]:[0,7,14,21,29]).forEach(function(k){g+='<text x="'+X(k).toFixed(1)+'" y="'+(h-6)+'" text-anchor="'+(k===29?'end':(k===0?'start':'middle'))+'">'+esc(shortDate(days[k]))+'</text>';});
   if(!pts.length)return '<div class="hint">Noch keine Bewertungen in den letzten 30 Tagen.</div>';
   var path=pts.map(function(p,k){return (k?'L':'M')+X(p.k).toFixed(1)+' '+Y(p.v).toFixed(1);}).join(' ');
   var dots=pts.map(function(p){return '<circle cx="'+X(p.k).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="3.5" fill="#D4AF37"><title>'+esc(shortDate(p.dt)+': '+p.v)+'</title></circle>';}).join('');
@@ -576,7 +582,7 @@ function viewDaten(){
     '<div class="card"><h2>Gewohnheiten</h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button type="button" data-a="hdel" data-id="'+esc(x.id)+'" title="Entfernen">'+esc(x.name)+' ✕</button>';}).join('')+'</div><form class="add" data-f="habit"><input type="text" name="habit" placeholder="Neue Gewohnheit …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
     '<div class="card"><h2>Lebensbereiche</h2><div class="pill" style="margin-bottom:14px">'+state.areas.map(function(a){return '<button type="button" style="cursor:default">'+esc(a)+'</button>';}).join('')+'</div>'+
     '<form class="add" data-f="area"><input type="text" name="area" placeholder="Neuer Bereich …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
-    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 6</div>';
+    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 7</div>';
 }
 
 /* ====== Planung: Woche / Monat / Quartal / Jahr ====== */
@@ -614,8 +620,8 @@ function noteOf(hz,key){return state.notes[hz+':'+key]||{};}
 function pct(v){return v===null||v===undefined?'–':Math.round(v*100)+'%';}
 
 function periodChart(P){
-  var B=P.buckets,n=B.length,W=600,H=210,L=34,R=30,T=14,Bm=28,pw=W-L-R,ph=H-T-Bm,t=today(),g='',bars='',dots='',path='',i,k;
-  var bw=Math.min(34,pw/n*0.66),step=pw/n;
+  var B=P.buckets,n=B.length,W=chartW(600),H=W<600?190:210,L=34,R=30,T=14,Bm=28,pw=W-L-R,ph=H-T-Bm,t=today(),g='',bars='',dots='',path='',i,k;
+  var bw=Math.min(34,pw/n*0.66),step=pw/n,every=Math.max(1,Math.ceil(30/step));
   [0,.5,1].forEach(function(v){var y=T+ph-v*ph;g+='<line x1="'+L+'" y1="'+y+'" x2="'+(W-R)+'" y2="'+y+'" stroke="#1d1d33"/><text x="'+(L-6)+'" y="'+(y+4)+'" text-anchor="end">'+Math.round(v*100)+'%</text><text x="'+(W-R+6)+'" y="'+(y+4)+'">'+(v*10)+'</text>';});
   var pts=[];
   B.forEach(function(b,i){
@@ -624,7 +630,7 @@ function periodChart(P){
     else if(q===null){bars+='<rect x="'+x.toFixed(1)+'" y="'+(T+ph-3)+'" width="'+bw.toFixed(1)+'" height="3" rx="1.5" fill="#23233a"><title>'+esc(shortDate(b.s)+': keine Aufgaben')+'</title></rect>';}
     else{var h=Math.max(3,q*ph);bars+='<rect x="'+x.toFixed(1)+'" y="'+(T+ph-h).toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+h.toFixed(1)+'" rx="'+Math.min(5,bw/2).toFixed(1)+'" fill="'+colFor(q)+'" fill-opacity=".85"><title>'+esc(shortDate(b.s)+(b.e!==b.s?'–'+shortDate(b.e):'')+': '+Math.round(q*100)+'% erledigt')+'</title></rect>';}
     if(sc!==null)pts.push({x:cx,y:T+ph-(sc/10)*ph,sc:sc,b:b});
-    if(b.l)bars+='<text x="'+cx.toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle">'+esc(b.l)+'</text>';
+    if(b.l&&i%every===0)bars+='<text x="'+cx.toFixed(1)+'" y="'+(H-9)+'" text-anchor="middle">'+esc(b.l)+'</text>';
   });
   path=pts.map(function(p,k){return (k?'L':'M')+p.x.toFixed(1)+' '+p.y.toFixed(1);}).join(' ');
   dots=pts.map(function(p){return '<circle cx="'+p.x.toFixed(1)+'" cy="'+p.y.toFixed(1)+'" r="3.6" fill="#0b0b15" stroke="#efd98a" stroke-width="1.8"><title>'+esc('Ø Gesamtgefühl '+p.sc.toFixed(1).replace('.',','))+'</title></circle>';}).join('');
@@ -634,10 +640,10 @@ function periodChart(P){
 function periodHeat(P){
   var t=today(),start=mondayOf(P.s),end=P.e,cols=[],d=start;
   while(d<=end){cols.push(d);d=addDays(d,7);}
-  var n=cols.length,W=600,L=26,T=18,cell=Math.min(22,(W-L-4)/n),gap=Math.max(1.5,cell*.14),sz=cell-gap,H=T+7*cell+4,out='',lastM=-1;
-  ['Mo','Mi','Fr'].forEach(function(l,k){out+='<text x="0" y="'+(T+k*2*cell+sz*.8)+'">'+l+'</text>';});
+  var n=cols.length,W=chartW(600),L=26,T=18,cell=Math.min(22,(W-L-4)/n),gap=Math.max(1.5,cell*.14),sz=cell-gap,H=T+7*cell+4,out='',lastM=-1,lastX=-99;
+  (cell<7?['Mo','','Fr']:['Mo','Mi','Fr']).forEach(function(l,k){if(!l)return;out+='<text x="0" y="'+(T+k*2*cell+sz*.8)+'">'+l+'</text>';});
   cols.forEach(function(ws,c){
-    var m=parse(addDays(ws,3)).getMonth();if(m!==lastM&&(P.hz==='y'||P.hz==='q')){out+='<text x="'+(L+c*cell)+'" y="10">'+MS[m]+'</text>';lastM=m;}
+    var m=parse(addDays(ws,3)).getMonth();if(m!==lastM&&(P.hz==='y'||P.hz==='q')){if(L+c*cell-lastX>=26){out+='<text x="'+(L+c*cell)+'" y="10">'+MS[m]+'</text>';lastX=L+c*cell;}lastM=m;}
     for(var r=0;r<7;r++){
       var dt=addDays(ws,r),inP=dt>=P.s&&dt<=P.e,st=dayStats(dt),v=null;
       if(st)v=ui.hm==='quote'?st.quote:(st.score===null?null:st.score/10);
@@ -712,9 +718,9 @@ function habitBest(id){
 }
 function habitCalendar(){
   if(!state.habits.length)return '';
-  var sel=state.habits.filter(function(x){return x.id===ui.hsel;})[0]||state.habits[0],t=today(),start=addDays(mondayOf(t),-7*52),W=600,L=26,cell=(W-L-4)/53,sz=cell-2,T=18,out='',lastM=-1,c,r,cnt=0,tot=0;
-  ['Mo','Mi','Fr'].forEach(function(l,k){out+='<text x="0" y="'+(T+k*2*cell+sz*.8)+'">'+l+'</text>';});
-  for(c=0;c<53;c++){var ws=addDays(start,7*c),m=parse(addDays(ws,3)).getMonth();if(m!==lastM){out+='<text x="'+(L+c*cell)+'" y="10">'+MS[m]+'</text>';lastM=m;}
+  var sel=state.habits.filter(function(x){return x.id===ui.hsel;})[0]||state.habits[0],t=today(),start=addDays(mondayOf(t),-7*52),W=chartW(600),L=26,cell=(W-L-4)/53,sz=Math.max(2,cell-(cell<8?1:2)),T=18,out='',lastM=-1,lastX=-99,c,r,cnt=0,tot=0;
+  (cell<7?['Mo','','Fr']:['Mo','Mi','Fr']).forEach(function(l,k){if(!l)return;out+='<text x="0" y="'+(T+k*2*cell+sz*.8)+'">'+l+'</text>';});
+  for(c=0;c<53;c++){var ws=addDays(start,7*c),m=parse(addDays(ws,3)).getMonth();if(m!==lastM){if(L+c*cell-lastX>=26){out+='<text x="'+(L+c*cell)+'" y="10">'+MS[m]+'</text>';lastX=L+c*cell;}lastM=m;}
     for(r=0;r<7;r++){var dt=addDays(ws,r);if(dt>t)continue;var ok=habitDone(dt,sel.id);if(ok)cnt++;tot++;
       out+='<rect x="'+(L+c*cell).toFixed(1)+'" y="'+(T+r*cell).toFixed(1)+'" width="'+sz.toFixed(1)+'" height="'+sz.toFixed(1)+'" rx="2" fill="'+(ok?'#D4AF37':'#17172b')+'"><title>'+esc(shortDate(dt)+(ok?': erledigt':''))+'</title></rect>';}}
   return '<div class="card"><h2>Gewohnheits-Kalender <small>letzte 12 Monate</small></h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button data-a="hsel" data-id="'+esc(x.id)+'" class="'+(x.id===sel.id?'on':'')+'">'+esc(x.name)+'</button>';}).join('')+'</div>'+
@@ -1090,6 +1096,8 @@ window.addEventListener('hashchange',function(){if((location.hash||'').length>3)
 applyNight();setInterval(applyNight,300000);
 render();
 syncNow();
+// Handy gedreht / Fenster geändert: Diagramme passend neu zeichnen, aber nie mitten im Tippen.
+(function(){var lw=window.innerWidth,tm=null;window.addEventListener('resize',function(){clearTimeout(tm);tm=setTimeout(function(){var w=window.innerWidth,ae=document.activeElement;if(Math.abs(w-lw)<40)return;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;lw=w;render();},250);});})();
 })();
 </script>
 </body>
