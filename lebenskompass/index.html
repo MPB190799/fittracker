@@ -582,7 +582,7 @@ function viewDaten(){
     '<div class="card"><h2>Gewohnheiten</h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button type="button" data-a="hdel" data-id="'+esc(x.id)+'" title="Entfernen">'+esc(x.name)+' ✕</button>';}).join('')+'</div><form class="add" data-f="habit"><input type="text" name="habit" placeholder="Neue Gewohnheit …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
     '<div class="card"><h2>Lebensbereiche</h2><div class="pill" style="margin-bottom:14px">'+state.areas.map(function(a){return '<button type="button" style="cursor:default">'+esc(a)+'</button>';}).join('')+'</div>'+
     '<form class="add" data-f="area"><input type="text" name="area" placeholder="Neuer Bereich …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
-    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 7</div>';
+    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 8</div>';
 }
 
 /* ====== Planung: Woche / Monat / Quartal / Jahr ====== */
@@ -640,6 +640,11 @@ function periodChart(P){
 function periodHeat(P){
   var t=today(),start=mondayOf(P.s),end=P.e,cols=[],d=start;
   while(d<=end){cols.push(d);d=addDays(d,7);}
+  var cut=false;
+  if(isMob()&&cols.length>27){ // Handy: nur 6 Monate (26 Wochen) bis heute bzw. bis Periodenende
+    var ref=t<P.e?t:P.e,ie=0;cols.forEach(function(c,i){if(c<=ref)ie=i;});
+    var si=Math.max(0,ie-25);cols=cols.slice(si,si+26);cut=true;
+  }
   var n=cols.length,W=chartW(600),L=26,T=18,cell=Math.min(22,(W-L-4)/n),gap=Math.max(1.5,cell*.14),sz=cell-gap,H=T+7*cell+4,out='',lastM=-1,lastX=-99;
   (cell<7?['Mo','','Fr']:['Mo','Mi','Fr']).forEach(function(l,k){if(!l)return;out+='<text x="0" y="'+(T+k*2*cell+sz*.8)+'">'+l+'</text>';});
   cols.forEach(function(ws,c){
@@ -651,7 +656,8 @@ function periodHeat(P){
       out+='<rect x="'+(L+c*cell).toFixed(1)+'" y="'+(T+r*cell).toFixed(1)+'" width="'+sz.toFixed(1)+'" height="'+sz.toFixed(1)+'" rx="'+Math.min(4,sz/3).toFixed(1)+'" fill="'+fill+'">'+(inP?'<title>'+esc(shortDate(dt)+(v===null?': keine Daten':': '+Math.round(v*100)+'%'))+'</title>':'')+'</rect>';
     }
   });
-  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Tage im Zeitraum">'+out+'</svg>';
+  return '<svg viewBox="0 0 '+W+' '+H+'" width="100%" role="img" aria-label="Tage im Zeitraum">'+out+'</svg>'+
+    (cut?'<div class="hint" style="margin-top:8px">Am Handy: 6 Monate bis '+(ref===t?'heute':esc(shortDate(ref)))+' ·ganzes Jahr am Computer</div>':'');
 }
 function periodAreas(days){
   var agg={};days.forEach(function(dt){tasksOf(dt).forEach(function(x){var a=x.area||'Sonstiges';agg[a]=agg[a]||{t:0,d:0};agg[a].t++;if(x.done)agg[a].d++;});});
@@ -718,14 +724,14 @@ function habitBest(id){
 }
 function habitCalendar(){
   if(!state.habits.length)return '';
-  var sel=state.habits.filter(function(x){return x.id===ui.hsel;})[0]||state.habits[0],t=today(),start=addDays(mondayOf(t),-7*52),W=chartW(600),L=26,cell=(W-L-4)/53,sz=Math.max(2,cell-(cell<8?1:2)),T=18,out='',lastM=-1,lastX=-99,c,r,cnt=0,tot=0;
+  var sel=state.habits.filter(function(x){return x.id===ui.hsel;})[0]||state.habits[0],t=today(),wk=isMob()?26:53,mo=wk<53?6:12,start=addDays(mondayOf(t),-7*(wk-1)),W=chartW(600),L=26,cell=(W-L-4)/wk,sz=Math.max(2,cell-(cell<8?1:2)),T=18,out='',lastM=-1,lastX=-99,c,r,cnt=0,tot=0;
   (cell<7?['Mo','','Fr']:['Mo','Mi','Fr']).forEach(function(l,k){if(!l)return;out+='<text x="0" y="'+(T+k*2*cell+sz*.8)+'">'+l+'</text>';});
-  for(c=0;c<53;c++){var ws=addDays(start,7*c),m=parse(addDays(ws,3)).getMonth();if(m!==lastM){if(L+c*cell-lastX>=26){out+='<text x="'+(L+c*cell)+'" y="10">'+MS[m]+'</text>';lastX=L+c*cell;}lastM=m;}
+  for(c=0;c<wk;c++){var ws=addDays(start,7*c),m=parse(addDays(ws,3)).getMonth();if(m!==lastM){if(L+c*cell-lastX>=26){out+='<text x="'+(L+c*cell)+'" y="10">'+MS[m]+'</text>';lastX=L+c*cell;}lastM=m;}
     for(r=0;r<7;r++){var dt=addDays(ws,r);if(dt>t)continue;var ok=habitDone(dt,sel.id);if(ok)cnt++;tot++;
       out+='<rect x="'+(L+c*cell).toFixed(1)+'" y="'+(T+r*cell).toFixed(1)+'" width="'+sz.toFixed(1)+'" height="'+sz.toFixed(1)+'" rx="2" fill="'+(ok?'#D4AF37':'#17172b')+'"><title>'+esc(shortDate(dt)+(ok?': erledigt':''))+'</title></rect>';}}
-  return '<div class="card"><h2>Gewohnheits-Kalender <small>letzte 12 Monate</small></h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button data-a="hsel" data-id="'+esc(x.id)+'" class="'+(x.id===sel.id?'on':'')+'">'+esc(x.name)+'</button>';}).join('')+'</div>'+
+  return '<div class="card"><h2>Gewohnheits-Kalender <small>letzte '+mo+' Monate</small></h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button data-a="hsel" data-id="'+esc(x.id)+'" class="'+(x.id===sel.id?'on':'')+'">'+esc(x.name)+'</button>';}).join('')+'</div>'+
     '<svg viewBox="0 0 '+W+' '+(T+7*cell+4).toFixed(0)+'" width="100%" role="img" aria-label="Gewohnheits-Kalender">'+out+'</svg>'+
-    '<div class="kpis" style="margin:14px 0 0"><div class="kpi"><b>'+habitStreak(sel.id)+'</b><span>aktuelle Serie</span></div><div class="kpi"><b>'+habitBest(sel.id)+'</b><span>Rekord-Serie</span></div><div class="kpi"><b>'+cnt+'</b><span>Tage gesamt · 12 Mon.</span></div></div></div>';
+    '<div class="kpis" style="margin:14px 0 0"><div class="kpi"><b>'+habitStreak(sel.id)+'</b><span>aktuelle Serie</span></div><div class="kpi"><b>'+habitBest(sel.id)+'</b><span>Rekord-Serie</span></div><div class="kpi"><b>'+cnt+'</b><span>Tage gesamt · '+mo+' Mon.</span></div></div></div>';
 }
 function viewReview(){
   var y=ui.ry||parse(today()).getFullYear(),P=period('y',y-parse(today()).getFullYear()),days=pDays(P),gl=goalsOf('y',P.key),h='';
