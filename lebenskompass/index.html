@@ -169,8 +169,20 @@ svg text{font-family:'IBM Plex Mono',monospace;fill:var(--muted);font-size:10px}
   .ring{width:76px;height:76px}
   .hzp{flex-wrap:nowrap}.hzp button{flex:1;padding:7px 4px;letter-spacing:.06em}
   .steps{gap:8px}.steps div{letter-spacing:.08em;padding:11px 2px}
+  /* Antippflächen mind. 44 px (Apple-Richtlinie) */
+  .pill button,.btn.small{min-height:44px}
+  .steps div{min-height:46px}
+  .ico{width:44px;height:44px}
+  .chk{position:relative;z-index:1}.chk::before{content:"";position:absolute;inset:-8px;border-radius:50%}
+  .pnav button{height:44px}
+  input[type=range]{height:44px}
+  .hint a{padding:12px 4px;margin:0 -4px}
 }
 @media (max-width:430px){
+  /* Aufgaben: Text volle Breite, Aktions-Icons (Stern, Verschieben, Löschen) darunter rechts */
+  .task{flex-wrap:wrap;justify-content:flex-end;row-gap:0;column-gap:6px}
+  .task .chk{margin-right:6px}
+  .task .tx{flex:1 1 calc(100% - 50px)}
   nav{gap:0;padding-left:2px;padding-right:2px}
   nav button{font-size:.6rem;letter-spacing:.04em;padding-left:0;padding-right:0}
 }
@@ -582,7 +594,7 @@ function viewDaten(){
     '<div class="card"><h2>Gewohnheiten</h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button type="button" data-a="hdel" data-id="'+esc(x.id)+'" title="Entfernen">'+esc(x.name)+' ✕</button>';}).join('')+'</div><form class="add" data-f="habit"><input type="text" name="habit" placeholder="Neue Gewohnheit …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
     '<div class="card"><h2>Lebensbereiche</h2><div class="pill" style="margin-bottom:14px">'+state.areas.map(function(a){return '<button type="button" style="cursor:default">'+esc(a)+'</button>';}).join('')+'</div>'+
     '<form class="add" data-f="area"><input type="text" name="area" placeholder="Neuer Bereich …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
-    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 8</div>';
+    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 9</div>';
 }
 
 /* ====== Planung: Woche / Monat / Quartal / Jahr ====== */
