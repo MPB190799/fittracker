@@ -130,8 +130,8 @@ svg text{font-family:'IBM Plex Mono',monospace;fill:var(--muted);font-size:10px}
 .abar span.mono{text-align:right;color:var(--muted);font-size:.78rem}
 .syncbox .st{font-size:.9rem;color:var(--muted);margin:10px 0 2px}
 .syncbox .ok{color:var(--good,#22c55e)}
-#nightfilter{position:fixed;inset:0;z-index:999;pointer-events:none;background:rgb(255,176,96);mix-blend-mode:multiply;opacity:0;transition:opacity .4s}
-#nightfilter.on{opacity:1}
+#nightfilter{position:fixed;inset:0;z-index:999;pointer-events:none;background:rgb(255,190,120);mix-blend-mode:multiply;opacity:0;transition:opacity .4s}
+#nightfilter.on{opacity:var(--nf,.5)}
 .gpar{font-size:.78rem;color:var(--muted);margin:-4px 0 8px;letter-spacing:.02em}
 .gpar b{color:var(--gold-hi);font-weight:400}
 .dots{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0 4px}
@@ -195,6 +195,77 @@ svg text{font-family:'IBM Plex Mono',monospace;fill:var(--muted);font-size:10px}
   .hero{gap:12px}.hero h1{font-size:1.4rem}.ring{width:66px;height:66px}
   .hzp button{font-size:.66rem}
 }
+
+/* ===== Design v10: ruhiger, edler, mehr Buch ===== */
+.wm{letter-spacing:.26em;font-size:1.35rem}
+header .sub{text-transform:none;letter-spacing:.02em;font-size:.86rem;margin-top:3px}
+.card{border-radius:22px;padding:24px 24px 22px;margin-bottom:20px;background:linear-gradient(180deg,rgba(20,20,34,.92) 0%,rgba(11,11,21,.92) 100%);border-color:rgba(212,175,55,.12)}
+.card::before{display:none}
+.card h2{text-transform:none;letter-spacing:.005em;font-size:1.12rem;font-weight:400;color:var(--text);margin-bottom:14px;align-items:center}
+.card h2::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--goldgrad);box-shadow:0 0 10px rgba(212,175,55,.6);flex:none;align-self:center;margin-right:-2px}
+.card h2 small{font-size:.86rem;letter-spacing:0}
+h3{text-transform:none;letter-spacing:.01em;font-size:.86rem;color:var(--gold-hi);font-weight:400}
+.prompt{font-style:italic;color:#a3a3b8;margin:-6px 0 14px}
+.chip{text-transform:none;letter-spacing:.01em;font-size:.74rem;color:#c9b26a;background:rgba(212,175,55,.06);border-color:rgba(212,175,55,.2)}
+.kpi{border-radius:18px;padding:18px 20px;position:relative;overflow:hidden}
+.kpi::after{content:"";position:absolute;left:0;top:18px;bottom:18px;width:2px;border-radius:2px;background:var(--goldgrad);opacity:.7}
+.kpi span{text-transform:none;letter-spacing:.01em;font-size:.84rem;line-height:1.35;display:block;margin-top:4px}
+.kpi b{font-size:2rem;letter-spacing:-.01em}
+.pill button{text-transform:none;letter-spacing:.01em;font-size:.86rem;padding:8px 16px}
+.steps div{text-transform:none;letter-spacing:.01em;font-size:.9rem}
+.btn{letter-spacing:.01em;border-radius:14px}
+.btn.withicon{display:inline-flex;align-items:center;gap:9px}
+.btn.withicon svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
+nav{background:rgba(8,8,16,.82);border-top-color:rgba(212,175,55,.14)}
+nav button{text-transform:none;letter-spacing:.01em;font-size:.74rem;border-radius:14px;transition:color .2s,background .2s}
+nav button.on{background:rgba(212,175,55,.08)}
+nav button.on::after{display:none}
+nav button.on svg{filter:drop-shadow(0 0 6px rgba(212,175,55,.5))}
+/* Kopf "Heute" mit Kompass-Zifferblatt */
+.hero-card{padding:28px 28px 24px;background:radial-gradient(420px 260px at 100% 0%,rgba(212,175,55,.12),transparent 70%),linear-gradient(180deg,rgba(22,22,38,.95),rgba(11,11,21,.95));border-color:rgba(212,175,55,.22)}
+.hero-card::before{display:block;left:28px;right:28px}
+.eyebrow{font-size:.86rem;color:var(--gold-hi);opacity:.85;margin-bottom:6px}
+.hero h1{font-size:2.3rem;font-weight:200;letter-spacing:-.005em}
+.dial{width:168px;height:168px;flex:none;filter:drop-shadow(0 18px 30px rgba(0,0,0,.55))}
+.dial .needle{transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
+.dial text.dn{font-family:'Outfit',sans-serif;font-size:10px;fill:var(--gold);letter-spacing:.1em}
+.dlegend{display:flex;gap:18px;flex-wrap:wrap;margin-top:14px;font-size:.88rem;color:var(--muted)}
+.dlegend i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:0}
+.dlegend i.g{background:var(--goldgrad)}.dlegend i.e{background:var(--green)}
+.dlegend b{font-family:'IBM Plex Mono',monospace;font-weight:400;color:var(--text);margin-left:3px}
+/* Gewohnheiten als Kacheln */
+.htiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.htile{display:grid;grid-template-columns:30px 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:2px;align-items:center;text-align:left;background:rgba(5,5,12,.45);border:1px solid #1d1d32;border-radius:16px;padding:13px 14px;color:var(--text);font:inherit;cursor:pointer;min-height:64px;transition:border-color .2s,background .2s,transform .1s}
+.htile:active{transform:scale(.98)}
+.htile .hc{grid-row:1/3;width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(212,175,55,.45);display:grid;place-items:center;color:transparent;transition:all .2s}
+.htile .hc svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.htile .hn{font-size:.96rem;font-weight:400;line-height:1.25}
+.htile .hs{font-size:.76rem;color:var(--muted);display:flex;align-items:center;gap:4px;font-family:'IBM Plex Mono',monospace}
+.htile .hs svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+.htile.on{background:linear-gradient(135deg,rgba(212,175,55,.13),rgba(212,175,55,.03));border-color:rgba(212,175,55,.45)}
+.htile.on .hc{background:var(--goldgrad);border-color:transparent;color:#17130a;box-shadow:0 0 14px rgba(212,175,55,.4)}
+.htile.on .hs{color:#e0b85a}
+/* Einträge von gestern */
+.entry small.tag{font-family:'Outfit',sans-serif;font-size:.74rem;letter-spacing:.01em;padding:3px 9px;border-radius:99px;border:1px solid var(--line2);color:var(--muted);margin-right:10px}
+.entry small.tag.good{color:#6ee7a0;border-color:rgba(34,197,94,.3);background:rgba(34,197,94,.06)}
+/* Buchgefühl: liniertes Papier in Schreibfeldern */
+textarea{line-height:30px;padding:8px 15px;background-color:rgba(5,5,12,.55);background-image:repeating-linear-gradient(180deg,transparent 0,transparent 29px,rgba(212,175,55,.11) 29px,rgba(212,175,55,.11) 30px);background-position:0 8px;background-attachment:local;min-height:120px}
+.quote{font-weight:200;font-size:1.35rem}
+.quote::before{content:"";display:block;width:40px;height:1px;background:var(--goldgrad);margin:0 auto 16px}
+.insight{border-radius:0 14px 14px 0}
+@media (max-width:560px){
+  .hero{flex-direction:column-reverse;align-items:flex-start;gap:6px}
+  .hero .dial{align-self:center;width:190px;height:190px;margin:-6px 0 6px}
+  .hero h1{font-size:1.75rem}
+  .card{padding:20px 18px 18px;border-radius:20px}
+  .htiles{grid-template-columns:1fr 1fr;gap:8px}
+  .htile{grid-template-columns:26px 1fr;column-gap:10px;padding:11px 11px;min-height:58px}
+  .htile .hc{width:26px;height:26px}
+  .htile .hn{font-size:.9rem}
+  nav button{font-size:.66rem}
+}
+@media (max-width:360px){.htiles{grid-template-columns:1fr}}
+@media (min-width:561px){.radar-wrap svg text{font-size:12.5px}}
 </style>
 </head>
 <body>
@@ -305,7 +376,9 @@ var IC={
   check:'<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   star:'<svg viewBox="0 0 24 24"><path d="M12 3.3l2.6 5.6 6.1.7-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6-4.5-4.2 6.1-.7z"/></svg>',
   move:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
-  del:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>'
+  del:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  book:'<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg>',
+  flame:'<svg viewBox="0 0 24 24"><path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.4 3-5.1 3.4-8.9 2.4 1.4 3.6 3.6 3.6 5.5 1-.6 1.6-1.8 1.7-3 1.9 1.6 3.3 4 3.3 6.4 0 3.2-2.4 5.6-6 5.6z"/></svg>'
 };
 
 /* ====== Kennzahlen ====== */
@@ -384,6 +457,23 @@ function taskRow(t,dt,opt){
 }
 function sorted(ts){return ts.slice().sort(function(a,b){return (b.star?1:0)-(a.star?1:0);});}
 
+function dial(done,total,hd,ht){
+  var pt=total?done/total:0,ph=ht?hd/ht:0,p=(total&&ht)?(pt+ph)/2:(total?pt:ph),S=168,c=84,R1=70,R2=58,C1=2*Math.PI*R1,C2=2*Math.PI*R2,ticks='',i;
+  for(i=0;i<72;i++){var a=i*5*Math.PI/180,big=i%18===0,mid=i%6===0,r0=big?77:(mid?79.5:81.5),x1=c+Math.sin(a)*r0,y1=c-Math.cos(a)*r0,x2=c+Math.sin(a)*83,y2=c-Math.cos(a)*83;
+    ticks+='<line x1="'+x1.toFixed(1)+'" y1="'+y1.toFixed(1)+'" x2="'+x2.toFixed(1)+'" y2="'+y2.toFixed(1)+'" stroke="'+(big?'#D4AF37':'rgba(212,175,55,.35)')+'" stroke-width="'+(big?1.6:.8)+'"/>';}
+  var ang=Math.round((1-p)*120);
+  return '<svg class="dial" viewBox="0 0 '+S+' '+S+'" role="img" aria-label="Tagesfortschritt: '+done+' von '+total+' Aufgaben, '+hd+' von '+ht+' Gewohnheiten">'+
+    '<defs><linearGradient id="dg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3df97"/><stop offset=".5" stop-color="#D4AF37"/><stop offset="1" stop-color="#a8872a"/></linearGradient>'+
+    '<radialGradient id="dbg"><stop offset="0" stop-color="#17172b"/><stop offset="1" stop-color="#0a0a14"/></radialGradient></defs>'+
+    '<circle cx="'+c+'" cy="'+c+'" r="76" fill="url(#dbg)" stroke="rgba(212,175,55,.22)"/>'+ticks+
+    '<circle cx="'+c+'" cy="'+c+'" r="'+R1+'" fill="none" stroke="#1c1c33" stroke-width="5"/>'+
+    '<circle cx="'+c+'" cy="'+c+'" r="'+R1+'" fill="none" stroke="'+(pt>=1&&total?'#22c55e':'url(#dg)')+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(C1*pt).toFixed(1)+' '+C1.toFixed(1)+'" transform="rotate(-90 '+c+' '+c+')"/>'+
+    '<circle cx="'+c+'" cy="'+c+'" r="'+R2+'" fill="none" stroke="#1c1c33" stroke-width="3"/>'+
+    '<circle cx="'+c+'" cy="'+c+'" r="'+R2+'" fill="none" stroke="#22c55e" stroke-opacity=".85" stroke-width="3" stroke-linecap="round" stroke-dasharray="'+(C2*ph).toFixed(1)+' '+C2.toFixed(1)+'" transform="rotate(-90 '+c+' '+c+')"/>'+
+    '<text x="'+c+'" y="40" text-anchor="middle" class="dn">N</text>'+
+    '<g class="needle" style="transform:rotate('+ang+'deg);transform-origin:'+c+'px '+c+'px"><path d="M'+c+' 46 L'+(c+5.5)+' '+c+' L'+c+' '+(c+3)+' L'+(c-5.5)+' '+c+'Z" fill="url(#dg)"/><path d="M'+c+' 122 L'+(c+5.5)+' '+c+' L'+c+' '+(c-3)+' L'+(c-5.5)+' '+c+'Z" fill="#33334f"/></g>'+
+    '<circle cx="'+c+'" cy="'+c+'" r="4.5" fill="#0a0a14" stroke="#D4AF37" stroke-width="1.5"/></svg>';
+}
 function ring(done,total){
   var p=total?done/total:0,R=37,C=2*Math.PI*R;
   return '<svg class="ring" viewBox="0 0 92 92"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f3df97"/><stop offset=".5" stop-color="#D4AF37"/><stop offset="1" stop-color="#a8872a"/></linearGradient></defs><circle cx="46" cy="46" r="'+R+'" fill="none" stroke="#17172b" stroke-width="5"/><circle cx="46" cy="46" r="'+R+'" fill="none" stroke="'+(p>=1?'#22c55e':'url(#rg)')+'" stroke-width="5" stroke-linecap="round" stroke-dasharray="'+(C*p).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 46 46)"/><text x="46" y="51" text-anchor="middle" style="font-size:15px;fill:#ecebe6">'+done+'/'+total+'</text></svg>';
@@ -393,15 +483,17 @@ function ring(done,total){
 function viewHeute(){
   var t=today(),ts=sorted(tasksOf(t)),done=ts.filter(function(x){return x.done;}).length,y=state.days[addDays(t,-1)],d=state.days[t];
   var h='';
-  h+='<div class="card"><div class="hero"><div class="grow"><h1>'+greeting()+', <em>'+esc(state.name||'')+'</em></h1><div class="hint" style="margin-top:6px">'+esc(niceDate(t))+' · '+
-    (ts.length?(done===ts.length?'Alles erledigt – stark.':'Noch '+(ts.length-done)+' offen. Beginne mit dem Stern.'):'Noch nichts geplant. Plane am Abend den nächsten Tag.')+'</div></div>'+ring(done,ts.length)+'</div>'+
+  var hT=state.habits.length,hD=state.habits.filter(function(x){return habitDone(t,x.id);}).length;
+  h+='<div class="card hero-card"><div class="hero"><div class="grow"><div class="eyebrow">Dein Tag im Blick</div><h1>'+greeting()+', <em>'+esc(state.name||'')+'</em></h1><div class="hint" style="margin-top:8px">'+
+    (ts.length?(done===ts.length?'Alles erledigt – stark.':'Noch '+(ts.length-done)+' offen. Beginne mit dem Stern.'):'Noch nichts geplant. Plane am Abend den nächsten Tag.')+'</div>'+
+    '<div class="dlegend"><span><i class="g"></i>Aufgaben <b>'+done+'/'+ts.length+'</b></span><span><i class="e"></i>Gewohnheiten <b>'+hD+'/'+hT+'</b></span></div></div>'+dial(done,ts.length,hD,hT)+'</div>'+
     '<h3>Mein Fokus heute</h3><div class="focusline"><input type="text" id="intention" data-i="text" data-k="intention" maxlength="140" placeholder="Was soll heute gelingen?" value="'+esc(d&&d.intention||'')+'" autocomplete="off"></div></div>';
-  h+='<div class="row" style="margin:-4px 0 18px;justify-content:flex-end"><button class="btn ghost" data-a="book">📖 Mein Tagebuch lesen</button></div>';
+  h+='<div class="row" style="margin:-4px 0 18px;justify-content:flex-end"><button class="btn ghost withicon" data-a="book">'+IC.book+'Mein Tagebuch lesen</button></div>';
   if(y&&(y.gut||y.gelernt||(y.erfolge&&y.erfolge.join('').trim()))){
     h+='<div class="card"><h2>Von gestern <small>'+esc(niceDate(addDays(t,-1)))+'</small></h2>'+
-      (y.erfolge&&y.erfolge.join('').trim()?y.erfolge.filter(function(e){return e&&e.trim();}).map(function(e){return '<div class="entry"><small class="good">ERFOLG</small>'+esc(e)+'</div>';}).join(''):'')+
-      (y.gut?'<div class="entry"><small class="good">GUT</small>'+esc(y.gut)+'</div>':'')+
-      (y.gelernt?'<div class="entry"><small>GELERNT</small>'+esc(y.gelernt)+'</div>':'')+'</div>';
+      (y.erfolge&&y.erfolge.join('').trim()?y.erfolge.filter(function(e){return e&&e.trim();}).map(function(e){return '<div class="entry"><small class="tag good">Erfolg</small>'+esc(e)+'</div>';}).join(''):'')+
+      (y.gut?'<div class="entry"><small class="tag good">Gut</small>'+esc(y.gut)+'</div>':'')+
+      (y.gelernt?'<div class="entry"><small class="tag">Gelernt</small>'+esc(y.gelernt)+'</div>':'')+'</div>';
   }
   h+=habitCard();
   h+=challengeCard();
@@ -416,8 +508,9 @@ function habitStreak(id){var t=today(),dt=habitDone(t,id)?t:addDays(t,-1),n=0;wh
 function habitCard(){
   if(!state.habits.length)return '';
   var t=today();
-  return '<div class="card"><h2>Gewohnheiten <small>heute abhaken · Serie in Tagen</small></h2><div class="pill">'+state.habits.map(function(x){var on=habitDone(t,x.id),st=habitStreak(x.id);
-    return '<button type="button" data-a="habit" data-id="'+esc(x.id)+'" class="'+(on?'on':'')+'" aria-pressed="'+on+'" style="padding:10px 16px;font-size:.8rem">'+(on?'✓ ':'')+esc(x.name)+(st?' · '+st:'')+'</button>';}).join('')+'</div><div class="hint" style="margin-top:12px">Kalorien &amp; Ernährung trackst du in <a href="'+FIT_URL+'" target="_blank" rel="noopener" style="color:var(--gold-hi)">MB FIT öffnen ↗</a></div></div>';
+  var nOn=state.habits.filter(function(x){return habitDone(t,x.id);}).length;
+  return '<div class="card"><h2>Gewohnheiten <small>'+nOn+' von '+state.habits.length+' heute</small></h2><div class="htiles">'+state.habits.map(function(x){var on=habitDone(t,x.id),st=habitStreak(x.id);
+    return '<button type="button" data-a="habit" data-id="'+esc(x.id)+'" class="htile'+(on?' on':'')+'" aria-pressed="'+on+'"><span class="hc">'+IC.check+'</span><span class="hn">'+esc(x.name)+'</span><span class="hs">'+(st?IC.flame+st+(st===1?' Tag':' Tage'):'Heute starten')+'</span></button>';}).join('')+'</div><div class="hint" style="margin-top:12px">Kalorien &amp; Ernährung trackst du in <a href="'+FIT_URL+'" target="_blank" rel="noopener" style="color:var(--gold-hi)">MB FIT öffnen ↗</a></div></div>';
 }
 var QUOTES=[['Das Geheimnis des Vorankommens ist, anzufangen.','Mark Twain'],['Nicht weil es schwer ist, wagen wir es nicht, sondern weil wir es nicht wagen, ist es schwer.','Seneca'],['Wir sind, was wir wiederholt tun.','nach Aristoteles'],['Es ist nicht wenig Zeit, die wir haben, sondern viel Zeit, die wir nicht nutzen.','Seneca'],['Auch eine Reise von tausend Meilen beginnt mit dem ersten Schritt.','Laozi'],['Es ist nicht genug zu wissen, man muss auch anwenden.','Goethe'],['Zinseszins ist das achte Weltwunder.','zugeschrieben Einstein'],['Eine Investition in Wissen bringt noch immer die besten Zinsen.','Benjamin Franklin'],['Die Qualität deiner Gedanken bestimmt die Qualität deines Lebens.','Marc Aurel'],['Wer will, findet Wege. Wer nicht will, findet Gründe.','Sprichwort'],['Disziplin ist die Brücke zwischen Zielen und Erfolg.','Jim Rohn'],['Es ist nicht entscheidend, wie langsam du gehst, solange du nicht stehen bleibst.','Konfuzius'],['Glück ist, was passiert, wenn Vorbereitung auf Gelegenheit trifft.','Seneca'],['Nicht die Dinge beunruhigen uns, sondern unsere Meinung über die Dinge.','Epiktet'],['Was du heute kannst besorgen, das verschiebe nicht auf morgen.','Sprichwort'],['Der beste Zeitpunkt, einen Baum zu pflanzen, war vor zwanzig Jahren. Der zweitbeste ist jetzt.','Sprichwort'],['Wer aufhört, besser zu werden, hat aufgehört, gut zu sein.','Philip Rosenthal'],['Geduld ist bitter, aber ihre Frucht ist süß.','Rousseau'],['Man muss das Unmögliche versuchen, um das Mögliche zu erreichen.','Hermann Hesse'],['Kleine Taten, die man ausführt, sind besser als große, die man plant.','George C. Marshall'],['Der Markt ist ein Mechanismus, der Geld von den Ungeduldigen zu den Geduldigen transferiert.','Warren Buffett'],['Wer immer tut, was er schon kann, bleibt immer das, was er schon ist.','Henry Ford'],['Erfolg ist die Summe kleiner Anstrengungen, die man Tag für Tag wiederholt.','Robert Collier'],['Fokus heißt Nein sagen.','Steve Jobs'],['Handle so, als wäre es unmöglich zu scheitern.','Dorothea Brande'],['Mut steht am Anfang des Handelns, Glück am Ende.','Demokrit'],['Die Zukunft hängt davon ab, was wir heute tun.','Mahatma Gandhi'],['Ordnung ist das halbe Leben.','Sprichwort'],['Das Leben wird vorwärts gelebt und rückwärts verstanden.','Kierkegaard'],['Wer kämpft, kann verlieren. Wer nicht kämpft, hat schon verloren.','Bertolt Brecht']];
 function quoteOf(dt){var n=Math.round((parse(dt)-parse('2026-01-01'))/864e5);return QUOTES[((n%QUOTES.length)+QUOTES.length)%QUOTES.length];}
@@ -758,7 +851,7 @@ function viewReview(){
   if(state.habits.length)h+='<div class="card"><h2>Gewohnheiten</h2>'+state.habits.map(function(x){var n=days.filter(function(dt){return habitDone(dt,x.id);}).length,qq=days.length?n/days.length:0;return '<div class="abar"><span>'+esc(x.name)+'</span><div class="tr"><i style="width:'+Math.round(qq*100)+'%"></i></div><span class="mono">'+n+'</span></div>';}).join('')+'</div>';
   h+='<div class="card"><h2>Lebensbereiche</h2>'+periodAreas(days)+'</div>';
   h+='<div class="card"><h2>Meine Erfolge '+y+'</h2>'+(er.length?er.map(function(x){return '<div class="entry"><small>'+esc(shortDate(x.dt))+'</small>'+esc(x.e)+'</div>';}).join(''):'<div class="hint">Noch keine Erfolge notiert.</div>')+'</div>';
-  var n=noteOf('y',P.key);if(n.gut||n.schlecht)h+='<div class="card"><h2>Rückblick</h2>'+(n.gut?'<div class="entry"><small class="good">GUT</small>'+esc(n.gut)+'</div>':'')+(n.schlecht?'<div class="entry"><small>LERNFELD</small>'+esc(n.schlecht)+'</div>':'')+'</div>';
+  var n=noteOf('y',P.key);if(n.gut||n.schlecht)h+='<div class="card"><h2>Rückblick</h2>'+(n.gut?'<div class="entry"><small class="tag good">Gut</small>'+esc(n.gut)+'</div>':'')+(n.schlecht?'<div class="entry"><small class="tag">Lernfeld</small>'+esc(n.schlecht)+'</div>':'')+'</div>';
   return h;
 }
 /* ====== Buch: jeder Tag eine Seite ====== */
@@ -826,7 +919,7 @@ function viewPlan(){
 /* ====== Geräte-Sync (Supabase) ====== */
 var SB_URL='https://kkfeiopnzzcjmamnnceh.supabase.co';
 var SB_KEY='sb_publishable_c6bC44nST_Nmc8qyrlkirQ_p9C53kuK';
-var APP_URL='https://mpb190799.github.io/fittracker/lebenskompass/';
+var APP_URL=/^https:/.test(location.protocol)?location.origin+location.pathname:'https://mpb190799.github.io/fittracker/lebenskompass/';
 var AUTH_KEY='lebenskompass.auth';
 var sync={busy:false,again:false,msg:'',ok:0,timer:null,deferRender:false};
 var authUI={stage:'email',email:'',err:'',busy:false};
@@ -967,16 +1060,18 @@ function syncCard(){
 }
 
 /* ====== Abendmodus (Blaulicht-Filter, nur dieses Gerät) ====== */
-var NIGHT_KEY='lebenskompass.night';
+var NIGHT_KEY='lebenskompass.night',NIGHT_LVL_KEY='lebenskompass.nightlvl',NIGHT_LVLS=[['sanft','Sanft',.3],['mittel','Mittel',.5],['stark','Stark',.75]];
+function nightLvl(){try{return localStorage.getItem(NIGHT_LVL_KEY)||'mittel';}catch(e){return 'mittel';}}
 function nightMode(){try{return localStorage.getItem(NIGHT_KEY)||'auto';}catch(e){return 'auto';}}
 function applyNight(){
   var m=nightMode(),h=new Date().getHours(),on=m==='an'||(m==='auto'&&(h>=19||h<8));
-  var el=document.getElementById('nightfilter');if(el)el.className=on?'on':'';
+  var el=document.getElementById('nightfilter');if(el){var lv=NIGHT_LVLS.filter(function(x){return x[0]===nightLvl();})[0]||NIGHT_LVLS[1];el.style.setProperty('--nf',lv[2]);el.className=on?'on':'';}
 }
 function nightCard(){
   var m=nightMode();
   return '<div class="card"><h2>Anzeige <small>nur dieses Gerät</small></h2><div class="hint" style="margin-bottom:12px">Warmer Abendmodus: nimmt Blaulicht heraus, angenehm fürs Journaling abends und morgens.</div><div class="pill">'+
-    [['auto','Automatisch (19–8 Uhr)'],['an','Immer warm'],['aus','Aus']].map(function(x){return '<button data-a="night" data-v="'+x[0]+'" class="'+(m===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div></div>';
+    [['auto','Automatisch (19–8 Uhr)'],['an','Immer warm'],['aus','Aus']].map(function(x){return '<button data-a="night" data-v="'+x[0]+'" class="'+(m===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    '<label class="lb">Stärke des Filters</label><div class="pill">'+NIGHT_LVLS.map(function(x){return '<button data-a="nightlvl" data-v="'+x[0]+'" class="'+(nightLvl()===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div></div>';
 }
 
 /* ====== Rendern ====== */
@@ -1006,6 +1101,7 @@ var actions={
   habit:function(d){var day=ensureDay(today());if(!day.habits)day.habits={};if(day.habits[d.id])delete day.habits[d.id];else day.habits[d.id]=1;save();render();},
   hdel:function(d){state.habits=state.habits.filter(function(x){return x.id!==d.id;});save();render();},
   night:function(d){try{localStorage.setItem(NIGHT_KEY,d.v);}catch(e){}applyNight();render();},
+  nightlvl:function(d){try{localStorage.setItem(NIGHT_LVL_KEY,d.v);}catch(e){}applyNight();render();},
   book:function(){ui.bday=today();ui.tab='buch';render();window.scrollTo(0,0);},
   bpage:function(d){if(d.v){ui.bday=d.v;render();}},
   tpopen:function(d){ui.tpOpen=d.dt;render();},
