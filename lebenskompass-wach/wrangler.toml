@@ -1,0 +1,15 @@
+name = "lebenskompass-wach"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+workers_dev = false
+
+[triggers]
+crons = ["17 4 * * *"]
+
+# Beides ist öffentlich (steht auch in der App), kein Geheimnis.
+[vars]
+SB_URL = "https://ckscoezravjwtcrjxckr.supabase.co"
+SB_KEY = "sb_publishable_8eadKa2_HTc-CFGb7mRcUw_7DGLYB6D"
+
+[observability]
+enabled = true

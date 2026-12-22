@@ -81,6 +81,8 @@ Neue Bugs → zuerst einen Test schreiben, der ihn zeigt, dann fixen.
 ## Zusammenarbeit
 - Andere Claude-Sitzungen (z. B. Lebenskompass) pushen ebenfalls auf `master` → vor jedem Push
   `git fetch --depth=50 origin master && git rebase origin/master`, Versionsnummern bei Konflikt hochzählen.
+- Lebenskompass-Sync: Supabase-Projekt `ckscoezravjwtcrjxckr` (Tabelle `journal`). Free Plan pausiert bei Inaktivität →
+  Cloudflare-Worker `lebenskompass-wach/` fragt täglich an (Deploy: `npx wrangler deploy` in dem Ordner).
 - Lebenskompass-Übergabe: Link `#toLK` → `lebenskompassLink()` (nur #-Teil der Adresse, kein Server).
 
 ## Deploy
