@@ -1,7 +1,7 @@
 // FitTracker — 100% client-side (GitHub Pages). Daten im Browser: localStorage + IndexedDB (Fotos).
 // iOS-Safari-robust: kein structuredClone im Hot-Path, defensiver Boot, sichtbarer Fehler statt stiller Tod.
 "use strict";
-const APP_VERSION = "v24 · 2026-11-23";
+const APP_VERSION = "v25 · 2026-12-28";
 
 const $ = (s) => document.querySelector(s);
 const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
@@ -1889,4 +1889,21 @@ try {
   console.error(e);
   showErr("Fehler beim Start: " + (e && e.message ? e.message : e) + " — bitte Screenshot schicken.");
 }
+// Neuer Tag, während die App offen blieb (iPhone hält sie im Hintergrund): auf „Heute“ umblättern, sonst landet
+// das Frühstück beim Vortag. Nur wenn „Heute“ angezeigt war und gerade nichts eingegeben wird.
+let bootDay = today();
+function rollDay() {
+  const t = today(); if (t === bootDay) return;
+  const ae = document.activeElement;
+  if ((ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) || document.querySelector(".sheet.show") || document.body.classList.contains("cam-open")) return;
+  const wasToday = selDate === bootDay; bootDay = t;
+  if (wasToday) selDate = t;
+  refreshDate(); renderAll();
+  if (whoopKey()) { loadWhoop().then(renderTodayBody).catch(() => {}); loadHistory().catch(() => {}); }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) rollDay(); });
+window.addEventListener("pageshow", rollDay);
+setInterval(rollDay, 60000);
+// Browser bitten, die Daten nicht von selbst zu löschen (sie liegen nur auf diesem Gerät).
+if (navigator.storage && navigator.storage.persist && state.entries.length + state.weights.length > 0) navigator.storage.persist().catch(() => {});
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

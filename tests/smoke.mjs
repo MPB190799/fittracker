@@ -265,5 +265,25 @@ await page.click('nav.tabs button[data-tab="weight"]');
 await page.fill("#weightInput", "109.6"); await page.fill("#bfScaleInput", "31.5"); await page.click("#saveWeight");
 /Waage 31,5 % KF/.test(await page.textContent("#weightList")) ? ok("Waagen-KF gespeichert und angezeigt") : fail("Waage-KF");
 
+// 22) App bleibt über Nacht offen → morgens steht „Heute“ auf dem neuen Tag, bewusst gewählter Tag bleibt
+{
+  const p2 = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  p2.on("pageerror", (e) => errors.push(e.message));
+  await p2.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+  await p2.addInitScript(() => localStorage.setItem("fittracker:onboarded", "1"));
+  await p2.clock.install({ time: new Date("2026-12-28T21:00:00") });
+  await p2.goto(BASE);
+  const wake = async (iso) => { await p2.clock.setSystemTime(new Date(iso)); await p2.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); };
+  await wake("2026-12-29T07:30:00"); await p2.click("#waterPlus");
+  const w = await p2.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("fittracker:db")).water));
+  w.join() === "2026-12-29" ? ok("Neuer Tag wird beim Zurückkehren übernommen") : fail("Wasser landet auf " + w);
+  await p2.click("#prevDay"); await p2.click("#prevDay"); await wake("2026-12-30T07:30:00");
+  (await p2.inputValue("#datePicker")) === "2026-12-27" ? ok("Bewusst gewählter Tag bleibt stehen") : fail("Tag gewechselt: " + await p2.inputValue("#datePicker"));
+  await p2.evaluate(() => { const d = document.querySelector("#datePicker"); d.value = "2026-12-30"; d.dispatchEvent(new Event("change")); });
+  await p2.click("#fab"); await wake("2026-12-31T00:10:00");
+  (await p2.inputValue("#datePicker")) === "2026-12-30" ? ok("Offener Eintrag bleibt beim alten Tag") : fail("Tag wechselt mitten im Eintrag");
+  await p2.close();
+}
+
 errors.length ? fail("JS-Fehler: " + errors.join(" | ")) : ok("keine JS-Fehler");
 await browser.close();

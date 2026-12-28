@@ -287,6 +287,30 @@ textarea{line-height:30px;padding:8px 15px;background-color:rgba(5,5,12,.55);bac
 }
 @media (max-width:360px){.htiles{grid-template-columns:1fr}}
 @media (min-width:561px){.radar-wrap svg text{font-size:12.5px}}
+
+/* ===== v12: größere Schreibfelder + Handschrift ===== */
+#app textarea{min-height:196px}
+#app textarea.kurz{min-height:76px;resize:none}
+.inkprev{display:none;width:100%;padding:0;border:1px solid rgba(212,175,55,.16);border-radius:14px;background:rgba(5,5,12,.45);cursor:pointer;overflow:hidden;margin-bottom:12px}
+.inkwrap.has .inkprev{display:block}.inkprev canvas{display:block;width:100%;height:auto}
+body.inking{overflow:hidden}
+body.inking #nightfilter{display:none}
+#ink{position:fixed;inset:0;z-index:25;background:#080810;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#ink .ih{display:flex;align-items:center;gap:16px;padding:12px 18px 8px;max-width:960px;width:100%;margin:0 auto}
+#ink .ih b{display:block;font-weight:400;font-size:1.1rem}#ink .ist{font-size:.82rem;color:var(--muted)}#ink .ist.bad{color:var(--red,#ef4444)}
+#ink .btn{min-height:44px}
+#ink .it{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;padding:4px 10px 10px;border-bottom:1px solid rgba(212,175,55,.16)}
+#ink .it s{width:1px;height:24px;background:rgba(212,175,55,.2);margin:0 6px}
+#ink .it button{width:44px;height:44px;border-radius:12px;border:1px solid transparent;background:none;color:var(--text);display:grid;place-items:center;cursor:pointer;padding:0}
+#ink .it button.on{border-color:rgba(212,175,55,.6);background:rgba(212,175,55,.12)}
+#ink .it button:disabled{opacity:.3}
+#ink .it i{display:block;width:20px;height:20px;border-radius:50%}
+#ink .it i.wf,#ink .it i.wm2{width:22px;height:2px;border-radius:2px;background:currentColor}#ink .it i.wm2{height:6px;border-radius:4px}
+#ink .it svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+#ink .ib{flex:1;overflow:auto;overscroll-behavior:contain;padding-bottom:env(safe-area-inset-bottom)}
+#ink canvas{display:block;margin:0 auto;touch-action:none;cursor:crosshair;background-color:#0f0f1a;background-image:linear-gradient(180deg,transparent calc(100% - 1px),rgba(212,175,55,.16) calc(100% - 1px))}
+@media (max-width:560px){#ink .it s{display:none}#app textarea{min-height:166px}#app textarea.kurz{min-height:76px}}
+@media print{#ink{display:none}}
 </style>
 </head>
 <body>
@@ -369,7 +393,10 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function pad(n){return n<10?'0'+n:''+n;}
 function ymd(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
 function parse(s){var p=s.split('-');return new Date(+p[0],+p[1]-1,+p[2],12,0,0);}
-function today(){return window.LK_TODAY||ymd(new Date());}
+var DAY_START=3; // Uhr: davor zählt alles noch zum Vortag (Journaling über Mitternacht)
+function today(){return window.LK_TODAY||ymd(new Date(Date.now()-DAY_START*36e5));}
+/* Eingaben gehören zu dem Tag, der gerade auf dem Bildschirm steht, auch wenn währenddessen ein neuer beginnt. */
+function shownDay(){return ui.rday||today();}
 function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return ymd(d);}
 function niceDate(s){var d=parse(s);return WD[d.getDay()]+', '+d.getDate()+'. '+MONTHS[d.getMonth()];}
 function shortDate(s){var d=parse(s);return d.getDate()+'.'+(d.getMonth()+1)+'.';}
@@ -386,7 +413,7 @@ function ensureDay(dt){
 function tasksOf(dt){var d=state.days[dt];return d&&d.tasks?d.tasks:[];}
 var toastTimer;
 function toast(msg){var old=document.querySelector('.toast');if(old)old.remove();var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);clearTimeout(toastTimer);toastTimer=setTimeout(function(){t.remove();},2600);}
-function greeting(){var h=new Date().getHours();return h<11?'Guten Morgen':(h<18?'Guten Tag':'Guten Abend');}
+function greeting(){var h=new Date().getHours();return h<DAY_START?'Guten Abend':h<11?'Guten Morgen':(h<18?'Guten Tag':'Guten Abend');}
 
 var IC={
   heute:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>',
@@ -400,6 +427,12 @@ var IC={
   move:'<svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
   del:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
   book:'<svg viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13c3.5-.5 6.5 0 8.5 1.5 2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5zM12 6.5v13"/></svg>',
+  pen:'<svg viewBox="0 0 24 24"><path d="M4 20l1.2-4.8L16.4 4a1.8 1.8 0 0 1 2.5 0L20 5.100a1.8 1.8 0 0 1 0 2.500L8.800 18.800 4 20zM14.500 6l3.500 3.500"/></svg>',
+  eraser:'<svg viewBox="0 0 24 24"><path d="M8.500 19L3.800 14.300a1.500 1.500 0 0 1 0-2.100l8-8a1.500 1.500 0 0 1 2.100 0l5.900 5.900a1.500 1.500 0 0 1 0 2.100L13 19H8.500zM8 8l8 8M13 19h7"/></svg>',
+  undo:'<svg viewBox="0 0 24 24"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11h-4"/></svg>',
+  redo:'<svg viewBox="0 0 24 24"><path d="M16 5l4 4-4 4M20 9H10a5.500 5.500 0 0 0 0 11h4"/></svg>',
+  finger:'<svg viewBox="0 0 24 24"><path d="M9 13V5a1.700 1.700 0 0 1 3.400 0v6l4.800 1a2.300 2.300 0 0 1 1.800 2.500L18.400 21H10l-4.500-5.500a1.600 1.600 0 0 1 2.400-2.100L9 14.500"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.500h6V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/></svg>',
   flame:'<svg viewBox="0 0 24 24"><path d="M12 21c-3.6 0-6-2.4-6-5.6 0-3.4 3-5.1 3.4-8.9 2.4 1.4 3.6 3.6 3.6 5.5 1-.6 1.6-1.8 1.7-3 1.9 1.6 3.3 4 3.3 6.4 0 3.2-2.4 5.6-6 5.6z"/></svg>'
 };
 
@@ -510,7 +543,7 @@ function viewHeute(){
     (ts.length?(done===ts.length?'Alles erledigt – stark.':'Noch '+(ts.length-done)+' offen. Beginne mit dem Stern.'):'Noch nichts geplant. Plane am Abend den nächsten Tag.')+'</div>'+
     '<div class="dlegend"><span><i class="g"></i>Aufgaben <b>'+done+'/'+ts.length+'</b></span><span><i class="e"></i>Gewohnheiten <b>'+hD+'/'+hT+'</b></span></div></div>'+dial(done,ts.length,hD,hT)+'</div>'+
     '<h3>Mein Fokus heute</h3><div class="focusline"><input type="text" id="intention" data-i="text" data-k="intention" maxlength="140" placeholder="Was soll heute gelingen?" value="'+esc(d&&d.intention||'')+'" autocomplete="off"></div></div>';
-  h+='<div class="row" style="margin:-4px 0 18px;justify-content:flex-end"><button class="btn ghost withicon" data-a="book">'+IC.book+'Mein Tagebuch lesen</button></div>';
+  h+='<div class="row" style="margin:-4px 0 18px;justify-content:flex-end"><button class="btn ghost withicon" data-a="book">'+IC.book+'Mein Tagebuch lesen</button><button class="btn ghost withicon" data-a="ink" data-dt="'+t+'">'+IC.pen+'Von Hand schreiben</button></div>';
   if(y&&(y.gut||y.gelernt||(y.erfolge&&y.erfolge.join('').trim()))){
     h+='<div class="card"><h2>Von gestern <small>'+esc(niceDate(addDays(t,-1)))+'</small></h2>'+
       (y.erfolge&&y.erfolge.join('').trim()?y.erfolge.filter(function(e){return e&&e.trim();}).map(function(e){return '<div class="entry"><small class="tag good">Erfolg</small>'+esc(e)+'</div>';}).join(''):'')+
@@ -580,8 +613,9 @@ function viewAbend(){
   }else if(ui.step===2){
     h+='<div class="card"><h2>Tagescheck <small>1 = schlecht · 10 = stark</small></h2><span class="prompt">Wie war mein Tag?</span>'+
       RATINGS.map(function(r){var v=d.ratings[r[0]];return '<div class="slider"><label for="r_'+r[0]+'">'+r[1]+'</label><input type="range" id="r_'+r[0]+'" min="1" max="10" step="1" value="'+(typeof v==='number'?v:5)+'" data-i="rating" data-k="'+r[0]+'"><output id="o_'+r[0]+'">'+(typeof v==='number'?v:'–')+'</output></div>';}).join('')+'</div>'+
+      '<div class="card"><h2>Handschrift</h2><span class="prompt">Eine freie Seite für Gedanken und Skizzen</span>'+inkBlock(t,'Seite aufschlagen')+'</div>'+
       '<div class="card"><h2>Erfolge <small>auch kleine zählen</small></h2><span class="prompt">Was ist mir heute gut gelungen?</span>'+
-      [0,1,2,3,4].map(function(i){return '<div style="margin-bottom:10px"><input type="text" id="e_'+i+'" data-i="erfolg" data-k="'+i+'" maxlength="160" placeholder="Erfolg '+(i+1)+'" value="'+esc(d.erfolge[i])+'" autocomplete="off"></div>';}).join('')+
+      [0,1,2,3,4].map(function(i){return '<div style="margin-bottom:10px"><textarea class="kurz" id="e_'+i+'" data-i="erfolg" data-k="'+i+'" maxlength="300" placeholder="Erfolg '+(i+1)+'" aria-label="Erfolg '+(i+1)+'">'+esc(d.erfolge[i])+'</textarea></div>';}).join('')+
       '</div>'+
       '<div class="card"><h2>Dankbarkeit</h2><span class="prompt">Wofür bin ich dankbar?</span><textarea id="t_dankbar" data-i="text" data-k="dankbar" aria-label="Dankbarkeit">'+esc(d.dankbar||'')+'</textarea></div>'+
       '<div class="card"><h2>Erkenntnisse</h2><span class="prompt">Was habe ich heute gelernt?</span><textarea id="t_gelernt" data-i="text" data-k="gelernt" aria-label="Erkenntnisse">'+esc(d.gelernt)+'</textarea></div>'+
@@ -709,7 +743,7 @@ function viewDaten(){
     '<div class="card"><h2>Gewohnheiten</h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button type="button" data-a="hdel" data-id="'+esc(x.id)+'" title="Entfernen">'+esc(x.name)+' ✕</button>';}).join('')+'</div><form class="add" data-f="habit"><input type="text" name="habit" placeholder="Neue Gewohnheit …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
     '<div class="card"><h2>Lebensbereiche</h2><div class="pill" style="margin-bottom:14px">'+state.areas.map(function(a){return '<button type="button" style="cursor:default">'+esc(a)+'</button>';}).join('')+'</div>'+
     '<form class="add" data-f="area"><input type="text" name="area" placeholder="Neuer Bereich …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
-    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 11</div>';
+    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 12</div>';
 }
 
 /* ====== Planung: Woche / Monat / Quartal / Jahr ====== */
@@ -879,7 +913,7 @@ function viewReview(){
 /* ====== Buch: jeder Tag eine Seite ====== */
 function bookDays(){return Object.keys(state.days).filter(function(k){var d=state.days[k];return d&&((d.tasks&&d.tasks.length)||d.intention||d.ideen||(d.plan&&Object.keys(d.plan).length)||d.gut||d.schlecht||d.gelernt||d.dankbar||(d.erfolge&&d.erfolge.join('').trim())||(d.habits&&Object.keys(d.habits).length)||(d.ratings&&Object.keys(d.ratings).length));}).sort();}
 function viewBuch(){
-  var all=bookDays(),t=today();if(all.indexOf(t)<0)all.push(t);all.sort();
+  var all=bookDays(),t=today();Object.keys(inkIdx).concat(t).forEach(function(k){if(all.indexOf(k)<0)all.push(k);});all.sort();
   var dt=ui.bday&&all.indexOf(ui.bday)>=0?ui.bday:t,i=all.indexOf(dt),d=state.days[dt]||{},h='';
   h+='<div class="bnav"><button data-a="bpage" data-v="'+(all[i-1]||'')+'"'+(i>0?'':' disabled')+'>‹ Vorherige Seite</button><input type="date" data-i="bdate" value="'+dt+'" aria-label="Tag wählen" style="max-width:180px;text-align:center"><button data-a="bpage" data-v="'+(all[i+1]||'')+'"'+(i<all.length-1?'':' disabled')+'>Nächste Seite ›</button></div>';
   h+='<div class="page" id="bookpage"><div class="hint" style="letter-spacing:.18em;text-transform:uppercase;font-size:.7rem">Mein Lebenskompass</div><h1>'+esc(niceDate(dt))+' '+parse(dt).getFullYear()+'</h1>';
@@ -890,8 +924,9 @@ function viewBuch(){
   var rt=RATINGS.filter(function(r){return d.ratings&&typeof d.ratings[r[0]]==='number';});if(rt.length)h+='<h3>So war der Tag</h3>'+rt.map(function(r){var v=d.ratings[r[0]];return '<div class="abar"><span>'+r[1]+'</span><div class="tr"><i style="width:'+(v*10)+'%;background:'+colFor(v/10)+'"></i></div><span class="mono">'+v+'/10</span></div>';}).join('');
   var er=(d.erfolge||[]).filter(function(e){return e&&e.trim();});if(er.length)h+='<h3>Meine Erfolge</h3>'+er.map(function(e,k){return '<div class="line"><span class="mono" style="color:var(--gold-hi)">'+(k+1)+'.</span> '+esc(e)+'</div>';}).join('');
   [['dankbar','Dankbarkeit'],['gelernt','Erkenntnisse'],['gut','Was gut lief'],['schlecht','Optimierung'],['ideen','Ideen']].forEach(function(f){if(d[f[0]])h+='<h3>'+f[1]+'</h3><div class="line">'+esc(d[f[0]])+'</div>';});
+  h+=inkIdx[dt]?'<h3>Handschrift</h3>'+inkBlock(dt,'Handschrift öffnen'):'<div style="margin-top:22px">'+inkBlock(dt,'Von Hand schreiben')+'</div>';
   if(dt===t&&!d.reviewed)h+='<div class="hint" style="margin-top:20px">Diese Seite schreibst du heute Abend fertig – im Tab „Abend“.</div>';
-  else if(!d.intention&&!ts.length&&!er.length&&!d.gut)h+='<div class="hint" style="margin-top:20px">Für diesen Tag gibt es noch keine Einträge.</div>';
+  else if(!d.intention&&!ts.length&&!er.length&&!d.gut&&!inkIdx[dt])h+='<div class="hint" style="margin-top:20px">Für diesen Tag gibt es noch keine Einträge.</div>';
   h+='<div class="pg">Seite '+(i+1)+' / '+all.length+'</div></div>';
   return h;
 }
@@ -948,7 +983,7 @@ var SYNC_OK_KEY='lebenskompass.syncok',BK_KEY='lebenskompass.lastBackup',SNOOZE_
 function lsNum(k){try{return +localStorage.getItem(k)||0;}catch(e){return 0;}}
 function lsSet(k,v){try{localStorage.setItem(k,String(v));}catch(e){}}
 function snoozed(k){return lsNum(SNOOZE_KEY+'.'+k)>Date.now();}
-function hasEntries(){return Object.keys(state.days).some(function(k){var d=state.days[k];return d&&((d.tasks&&d.tasks.length)||d.gut||d.dankbar||d.reviewed);});}
+function hasEntries(){return Object.keys(inkIdx).length>0||Object.keys(state.days).some(function(k){var d=state.days[k];return d&&((d.tasks&&d.tasks.length)||d.gut||d.dankbar||d.reviewed);});}
 function daysAgo(ts){return Math.floor((Date.now()-ts)/864e5);}
 /* Oben auf jeder Seite: Sync-Ausfall deutlich zeigen, sonst nach 7 Tagen ans Backup erinnern. */
 function alertHTML(){
@@ -1031,6 +1066,7 @@ function mergeDay(win,lose){
 function sameItems(a,b){var x=itemsOf(a),y=itemsOf(b),k;for(k in x)if(x[k]!==y[k])return false;for(k in y)if(x[k]!==y[k])return false;return true;}
 function renderSoon(){
   var ae=document.activeElement;
+  if(inkUI)return;
   if(ae&&(ae.tagName==='INPUT'||ae.tagName==='TEXTAREA')){sync.deferRender=true;return;}
   render();
 }
@@ -1045,7 +1081,7 @@ function syncNow(){
       if(remote&&sameItems(state,norm(JSON.parse(JSON.stringify(remote)))))return;
       return sbFetch('POST','/rest/v1/journal?on_conflict=user_id',{user_id:s.uid,data:state,updated_at:new Date().toISOString()},s.at,{'Prefer':'resolution=merge-duplicates,return=minimal'});
     });
-  }).then(function(){sync.ok=Date.now();sync.msg='';sync.fails=0;lsSet(SYNC_OK_KEY,sync.ok);},function(e){
+  }).then(inkSync).then(function(){sync.ok=Date.now();sync.msg='';sync.fails=0;lsSet(SYNC_OK_KEY,sync.ok);},function(e){
     if(e&&e.message==='nologin'){sync.msg='';}
     else if(e&&(e.status===400||e.status===401||e.status===403)){sync.msg='bitte neu anmelden';setSess(null);}
     else{sync.msg='Sync nicht erreichbar';sync.fails++;}
@@ -1121,14 +1157,204 @@ function nightCard(){
     '<label class="lb">Stärke des Filters</label><div class="pill">'+NIGHT_LVLS.map(function(x){return '<button data-a="nightlvl" data-v="'+x[0]+'" class="'+(nightLvl()===x[0]?'on':'')+'">'+x[1]+'</button>';}).join('')+'</div></div>';
 }
 
+/* ====== Handschrift: eine Seite pro Tag ======
+   Striche liegen in IndexedDB (nicht localStorage: 5 MB, geteilt mit MB FIT) und je Tag als eigene Zeile in lk_docs.
+   Zusammenführen = Vereinigung aller Striche minus gelöschte (x), daher gehen beim Abgleich keine Striche verloren. */
+var INK_W=1000,INK_H=1414,INK_LINE=47,INK_MAX=3;
+var INK_COL={w:'#e8e8f0',g:'#D4AF37',e:'#22c55e',r:'#ef4444'},INK_NAMES={w:'Weiß',g:'Gold',e:'Grün',r:'Rot'},INK_PENS={f:3.2,m:6};
+var inkDocs={},inkIdx={},inkUI=null,inkBusy=false,inkAgain=false,inkTimer=null,inkDBp=null,inkPts=new WeakMap();
+function inkDB(){
+  if(!inkDBp)inkDBp=new Promise(function(ok,no){
+    var r=indexedDB.open('lebenskompass',1);
+    r.onupgradeneeded=function(){r.result.createObjectStore('ink',{keyPath:'k'});};
+    r.onsuccess=function(){ok(r.result);};r.onerror=function(){inkDBp=null;no(r.error);};
+  });
+  return inkDBp;
+}
+function inkNew(dt){return {k:dt,s:[],x:{},r:null,d:false,v:0};}
+function inkLoad(dt){
+  if(!inkDocs[dt])inkDocs[dt]=inkDB().then(function(db){return new Promise(function(ok,no){
+    var q=db.transaction('ink').objectStore('ink').get(dt);q.onsuccess=function(){var d=q.result||inkNew(dt);d.v=0;ok(d);};q.onerror=function(){no(q.error);};});});
+  inkDocs[dt].catch(function(){delete inkDocs[dt];});
+  return inkDocs[dt];
+}
+function inkMerge(a,b){
+  var ch=false,has={};if(!b)return false;
+  Object.keys(b.x||{}).forEach(function(i){if(!a.x[i]){a.x[i]=1;ch=true;}});
+  a.s.forEach(function(s){has[s.i]=1;});
+  (b.s||[]).forEach(function(s){if(s&&s.i&&Array.isArray(s.p)&&!has[s.i]&&!a.x[s.i]){a.s.push(s);ch=true;}});
+  var n=a.s.length;a.s=a.s.filter(function(s){return !a.x[s.i];});
+  return ch||n!==a.s.length;
+}
+/* Schreiben liest den gespeicherten Stand mit ein: zwei offene Fenster überschreiben sich nicht. */
+function inkPut(doc){
+  return inkDB().then(function(db){return new Promise(function(ok,no){
+    var tx=db.transaction('ink','readwrite'),st=tx.objectStore('ink'),q=st.get(doc.k);
+    q.onsuccess=function(){inkMerge(doc,q.result);st.put({k:doc.k,s:doc.s,x:doc.x,r:doc.r,d:doc.d});};
+    tx.oncomplete=function(){if(doc.s.length)inkIdx[doc.k]=1;else delete inkIdx[doc.k];ok();};
+    tx.onerror=tx.onabort=function(){no(tx.error);};
+  });});
+}
+function inkAll(){return inkDB().then(function(db){return new Promise(function(ok,no){var q=db.transaction('ink').objectStore('ink').getAll();q.onsuccess=function(){ok(q.result);};q.onerror=function(){no(q.error);};});});}
+function inkSync(){
+  if(!getSess()||!window.indexedDB)return Promise.resolve();
+  if(inkBusy){inkAgain=true;return Promise.resolve();}
+  inkBusy=true;var tok,uidv,remote={};
+  function list(off){return sbFetch('GET','/rest/v1/lk_docs?select=key,updated_at&key=like.ink:*&order=key&limit=1000&offset='+off,null,tok).then(function(rows){
+    (rows||[]).forEach(function(r){remote[r.key.slice(4)]=r.updated_at;});if(rows&&rows.length===1000)return list(off+1000);});}
+  function one(dt){
+    var q='/rest/v1/lk_docs?select=data,updated_at&key=eq.ink:'+dt;
+    return Promise.all([inkLoad(dt),remote[dt]?sbFetch('GET',q,null,tok):null]).then(function(a){
+      var doc=a[0],row=a[1]&&a[1][0],rd=row&&row.data;
+      var ch=inkMerge(doc,rd);if(row)doc.r=row.updated_at;
+      if(ch&&inkUI&&inkUI.doc===doc)inkRefresh();
+      var same=rd&&(rd.s||[]).length===doc.s.length&&Object.keys(rd.x||{}).length===Object.keys(doc.x).length;
+      if(same||(!rd&&!doc.s.length)){doc.d=false;return inkPut(doc);}
+      var v=doc.v;
+      return sbFetch('POST','/rest/v1/lk_docs?on_conflict=user_id,key&select=updated_at',{user_id:uidv,key:'ink:'+dt,data:{s:doc.s,x:doc.x}},tok,{'Prefer':'resolution=merge-duplicates,return=representation'}).then(function(r){
+        if(r&&r[0])doc.r=r[0].updated_at;if(doc.v===v)doc.d=false;return inkPut(doc);});
+    });
+  }
+  return ensureToken().then(function(s){tok=s.at;uidv=s.uid;return list(0);}).then(inkAll).then(function(all){
+    var loc={},todo={};all.forEach(function(d){loc[d.k]=d;if(d.d)todo[d.k]=1;});
+    Object.keys(remote).forEach(function(k){if(/^\d{4}-\d{2}-\d{2}$/.test(k)&&(!loc[k]||loc[k].r!==remote[k]))todo[k]=1;});
+    return Object.keys(todo).reduce(function(p,k){return p.then(function(){return one(k);});},Promise.resolve()).then(function(){if(Object.keys(todo).length&&!inkUI)inkFill();});
+  }).then(function(){inkBusy=false;inkStatus();if(inkAgain){inkAgain=false;return inkSync();}},function(e){inkBusy=false;inkAgain=false;inkStatus();throw e;});
+}
+/* --- Zeichnen --- */
+function inkDecode(s){
+  var a=inkPts.get(s);if(a)return a;a=[];var p=s.p,x=0,y=0,i;
+  for(i=0;i+2<p.length;i+=3){x+=p[i];y+=p[i+1];a.push([x/10,y/10,p[i+2]/20]);}
+  inkPts.set(s,a);return a;
+}
+function inkEncode(a){var o=[],x=0,y=0;a.forEach(function(q){var X=Math.round(q[0]*10),Y=Math.round(q[1]*10);o.push(X-x,Y-y,Math.round(q[2]*20));x=X;y=Y;});return o;}
+function inkSeg(c,a,i,base){
+  var p=a[i-1],q=a[i],o=i>1?a[i-2]:p,m1=i>1?[(o[0]+p[0])/2,(o[1]+p[1])/2]:p;
+  c.lineWidth=base*(.45+1.1*(p[2]+q[2])/2);c.beginPath();c.moveTo(m1[0],m1[1]);c.quadraticCurveTo(p[0],p[1],(p[0]+q[0])/2,(p[1]+q[1])/2);c.stroke();
+}
+function inkTail(c,a,base){
+  var n=a.length,q=a[n-1];if(!n)return;
+  if(n===1){c.beginPath();c.arc(q[0],q[1],base*(.45+1.1*q[2])/2+.4,0,7);c.fill();return;}
+  var p=a[n-2];c.lineWidth=base*(.45+1.1*q[2]);c.beginPath();c.moveTo((p[0]+q[0])/2,(p[1]+q[1])/2);c.lineTo(q[0],q[1]);c.stroke();
+}
+function inkStyle(c,k){var col=INK_COL[k]||INK_COL.w;if(k==='w'&&document.getElementById('nightfilter').className==='on')col='#f0dfc6';c.strokeStyle=c.fillStyle=col;c.lineCap=c.lineJoin='round';}
+function inkDraw(c,s){var a=inkDecode(s),b=INK_PENS[s.w]||INK_PENS.f,i;inkStyle(c,s.c);for(i=1;i<a.length;i++)inkSeg(c,a,i,b);inkTail(c,a,b);}
+function inkBottom(list){var m=0;list.forEach(function(s){inkDecode(s).forEach(function(q){if(q[1]>m)m=q[1];});});return m;}
+/* Vorschau im Buch und am Abend */
+function inkBlock(dt,title){return '<div class="inkwrap" data-ink="'+dt+'"><button type="button" class="inkprev" data-a="ink" data-dt="'+dt+'" aria-label="Handschrift-Seite öffnen"></button><button type="button" class="btn ghost withicon" data-a="ink" data-dt="'+dt+'">'+IC.pen+'<span>'+title+'</span></button></div>';}
+function inkFill(){
+  Array.prototype.forEach.call(document.querySelectorAll('[data-ink]'),function(w){
+    inkLoad(w.dataset.ink).then(function(doc){
+      var pv=w.querySelector('.inkprev');pv.innerHTML='';w.classList.toggle('has',!!doc.s.length);if(!doc.s.length)return;
+      w.querySelector('span').textContent='Handschrift öffnen';
+      var cw=Math.min(pv.clientWidth||600,1000),k=cw/INK_W,dpr=Math.min(window.devicePixelRatio||1,2),h=Math.min(inkBottom(doc.s)+40,INK_H*INK_MAX),cv=document.createElement('canvas');
+      cv.width=Math.round(cw*dpr);cv.height=Math.round(h*k*dpr);var c=cv.getContext('2d');c.scale(k*dpr,k*dpr);doc.s.forEach(function(s){inkDraw(c,s);});pv.appendChild(cv);
+    }).catch(function(){});
+  });
+}
+/* --- Schreibseite --- */
+function inkPages(){var U=inkUI;return Math.min(INK_MAX,Math.max(1,Math.ceil((inkBottom(U.doc.s)+260)/INK_H)));}
+function inkLayout(){
+  var U=inkUI;if(!U)return;var w=Math.min(U.box.clientWidth,960),dpr=Math.min(window.devicePixelRatio||1,2);U.k=w/INK_W;U.pages=inkPages();
+  U.cv.style.width=w+'px';U.cv.style.height=(U.pages*INK_H*U.k)+'px';U.cv.style.backgroundSize='100% '+(INK_LINE*U.k)+'px';
+  U.cv.width=Math.round(w*dpr);U.cv.height=Math.round(U.pages*INK_H*U.k*dpr);U.dpr=dpr;inkRedraw();
+}
+function inkRedraw(){var U=inkUI,c=U.c;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,U.cv.width,U.cv.height);c.setTransform(U.k*U.dpr,0,0,U.k*U.dpr,0,0);U.doc.s.forEach(function(s){inkDraw(c,s);});}
+function inkRefresh(){var U=inkUI;if(!U)return;if(U.cur||U.erasing){U.stale=true;return;}U.stale=false;if(inkPages()!==U.pages)inkLayout();else inkRedraw();inkTools();}
+function inkStatus(){var U=inkUI;if(!U)return;U.st.textContent=U.err?'Speichern fehlgeschlagen':(U.saving?'Speichert …':(!getSess()?'Gespeichert, nur auf diesem Gerät':(U.doc.d?'Gespeichert, Abgleich folgt':'Gespeichert und abgeglichen')));U.st.className='ist'+(U.err?' bad':'');}
+function inkSave(now){
+  var U=inkUI;if(!U)return;clearTimeout(inkTimer);U.saving=true;inkStatus();
+  function go(){inkPut(U.doc).then(function(){U.err=false;U.saving=false;inkStatus();scheduleSync();},function(){U.err=true;U.saving=false;inkStatus();toast('Handschrift konnte nicht gespeichert werden');});}
+  if(now)go();else inkTimer=setTimeout(go,300);
+}
+function inkEdit(op,stack,keep){
+  var U=inkUI,doc=U.doc;
+  op.del.forEach(function(s){doc.x[s.i]=1;});doc.s=doc.s.filter(function(s){return !doc.x[s.i];});
+  op.add.forEach(function(s){if(doc.x[s.i])s.i=uid();doc.s.push(s);});
+  stack.push({add:op.del,del:op.add});if(!keep)U.redo=[];doc.d=true;doc.v++;inkSave();
+}
+function inkStep(from,to){var U=inkUI,op=from.pop();if(!op)return;inkEdit(op,to,true);inkRefresh();}
+function inkTools(){
+  var U=inkUI;function b(a,l,ic,on,dis){return '<button type="button" data-ik="'+a+'" aria-label="'+l+'" title="'+l+'"'+(on===null?'':' aria-pressed="'+!!on+'"')+' class="'+(on?'on':'')+'"'+(dis?' disabled':'')+'>'+ic+'</button>';}
+  U.tb.innerHTML=Object.keys(INK_COL).map(function(k){return b('c'+k,'Stift '+INK_NAMES[k],'<i style="background:'+INK_COL[k]+'"></i>',!U.er&&U.col===k);}).join('')+
+    '<s></s>'+b('wf','Feiner Stift','<i class="wf"></i>',U.pen==='f')+b('wm','Breiter Stift','<i class="wm2"></i>',U.pen==='m')+
+    '<s></s>'+b('er','Radierer',IC.eraser,U.er)+b('un','Rückgängig',IC.undo,null,!U.undo.length)+b('re','Wiederholen',IC.redo,null,!U.redo.length)+
+    '<s></s>'+b('fi','Mit dem Finger schreiben',IC.finger,U.finger)+b('cl','Seite leeren',IC.trash,null,!U.doc.s.length);
+}
+function inkHit(s,x,y,r){
+  var a=inkDecode(s),i,p,q,dx,dy,t,l;if(a.length===1)return Math.hypot(a[0][0]-x,a[0][1]-y)<r;
+  for(i=1;i<a.length;i++){p=a[i-1];q=a[i];dx=q[0]-p[0];dy=q[1]-p[1];l=dx*dx+dy*dy;t=l?Math.max(0,Math.min(1,((x-p[0])*dx+(y-p[1])*dy)/l)):0;if(Math.hypot(p[0]+t*dx-x,p[1]+t*dy-y)<r)return true;}
+  return false;
+}
+function inkOpen(dt){
+  if(inkUI)return;
+  if(!window.indexedDB){toast('Handschrift wird von diesem Browser nicht unterstützt');return;}
+  inkLoad(dt).then(function(doc){
+    if(inkUI)return;
+    var el=document.createElement('div');el.id='ink';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','Handschrift-Seite');
+    el.innerHTML='<div class="ih"><button type="button" class="btn small" data-ik="ok">Fertig</button><div class="grow"><b>'+esc(niceDate(dt))+'</b><span class="ist"></span></div></div><div class="it" role="toolbar" aria-label="Werkzeuge"></div><div class="ib"><canvas></canvas></div>';
+    document.body.appendChild(el);document.body.classList.add('inking');
+    var cv=el.querySelector('canvas'),U=inkUI={doc:doc,el:el,cv:cv,c:cv.getContext('2d'),box:el.querySelector('.ib'),tb:el.querySelector('.it'),st:el.querySelector('.ist'),undo:[],redo:[],col:'w',pen:'f',er:false,finger:false,cur:null,erasing:null,penAt:0};
+    el.addEventListener('click',function(e){var b=e.target.closest('[data-ik]');if(b&&!b.disabled)inkTool(b.dataset.ik);});
+    /* Ohne preventDefault greift am iPad „Kritzeln“ bzw. das Scrollen in den Strich ein. */
+    ['touchstart','touchmove'].forEach(function(n){cv.addEventListener(n,function(e){if(e.cancelable)e.preventDefault();},{passive:false});});
+    cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+    function pos(e,r){var pr=e.pressure;if(e.pointerType!=='pen'||!pr)pr=e.pointerType==='pen'?.1:.5;return [(e.clientX-r.left)/U.k,(e.clientY-r.top)/U.k,Math.min(1,pr)];}
+    function erase(p){var hit=U.doc.s.filter(function(s){return U.erasing.indexOf(s)<0&&inkHit(s,p[0],p[1],14);});if(hit.length){U.erasing=U.erasing.concat(hit);var c=U.c;c.clearRect(0,0,INK_W,INK_H*INK_MAX);U.doc.s.forEach(function(s){if(U.erasing.indexOf(s)<0)inkDraw(c,s);});}}
+    function end(){
+      if(U.cur){var a=U.cur;U.cur=null;inkTail(U.c,a,INK_PENS[U.pen]);var s={i:uid(),c:U.col,w:U.pen,p:inkEncode(a)};inkEdit({add:[s],del:[]},U.undo);}
+      else if(U.erasing){var d=U.erasing;U.erasing=null;if(d.length)inkEdit({add:[],del:d},U.undo);}
+      else return;
+      U.pid=null;if(U.stale||inkPages()!==U.pages)inkRefresh();else inkTools();
+    }
+    cv.addEventListener('pointerdown',function(e){
+      if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();
+      if(U.cur||U.erasing)return;
+      var pen=e.pointerType!=='touch';if(e.pointerType==='pen')U.penAt=Date.now();
+      if(!pen&&Date.now()-U.penAt<500)return;
+      if(!pen&&!U.finger){if(U.pan)return;U.pan={id:e.pointerId,y:e.clientY,x:e.clientX};try{cv.setPointerCapture(e.pointerId);}catch(x){}return;}
+      U.pan=null;U.pid=e.pointerId;try{cv.setPointerCapture(e.pointerId);}catch(x){}
+      var p=pos(e,cv.getBoundingClientRect());
+      if(U.er||(e.buttons&32)){U.erasing=[];erase(p);}else{U.cur=[p];inkStyle(U.c,U.col);}
+    });
+    cv.addEventListener('pointermove',function(e){
+      if(U.pan&&U.pan.id===e.pointerId){U.box.scrollTop-=e.clientY-U.pan.y;U.pan.y=e.clientY;return;}
+      if(e.pointerId!==U.pid||!(U.cur||U.erasing))return;e.preventDefault();if(e.pointerType==='pen')U.penAt=Date.now();
+      var r=cv.getBoundingClientRect(),ev=e.getCoalescedEvents?e.getCoalescedEvents():[];if(!ev.length)ev=[e];
+      ev.forEach(function(q){var p=pos(q,r);if(U.erasing){erase(p);return;}var a=U.cur,l=a[a.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])<1.6)return;a.push(p);inkSeg(U.c,a,a.length-1,INK_PENS[U.pen]);});
+    });
+    ['pointerup','pointercancel'].forEach(function(n){cv.addEventListener(n,function(e){if(U.pan&&U.pan.id===e.pointerId){U.pan=null;return;}if(e.pointerId!==U.pid)return;if(e.pointerType==='pen')U.penAt=Date.now();end();});});
+    U.end=end;U.key=function(e){if(e.key==='Escape')inkClose();else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='z'){e.preventDefault();inkTool(e.shiftKey?'re':'un');}};
+    document.addEventListener('keydown',U.key);U.rs=function(){U.end();inkLayout();};window.addEventListener('resize',U.rs);
+    inkTools();inkLayout();inkStatus();el.querySelector('[data-ik=ok]').focus();
+  },function(){toast('Handschrift konnte nicht geöffnet werden');});
+}
+function inkTool(k){
+  var U=inkUI;U.end();
+  if(k==='ok'){inkClose();return;}
+  if(k==='un'){inkStep(U.undo,U.redo);return;}
+  if(k==='re'){inkStep(U.redo,U.undo);return;}
+  if(k==='cl'){inkEdit({add:[],del:U.doc.s.slice()},U.undo);inkRefresh();toast('Seite geleert – mit „Rückgängig“ holst du sie zurück');return;}
+  if(k==='er')U.er=!U.er;else if(k==='fi')U.finger=!U.finger;else if(k[0]==='w')U.pen=k[1];else{U.col=k[1];U.er=false;}
+  inkTools();
+}
+function inkClose(){
+  var U=inkUI;if(!U)return;U.end();if(U.saving)inkSave(true);document.removeEventListener('keydown',U.key);window.removeEventListener('resize',U.rs);
+  U.el.remove();document.body.classList.remove('inking');inkUI=null;if(U.doc.s.length)inkIdx[U.doc.k]=1;render();
+}
+function inkFlush(){if(inkUI){inkUI.end();if(inkUI.saving)inkSave(true);}}
+function inkInit(){if(window.indexedDB)inkAll().then(function(a){a.forEach(function(d){if(d.s.length)inkIdx[d.k]=1;});if(Object.keys(inkIdx).length&&ui.tab==='buch')render();}).catch(function(){});}
+
 /* ====== Rendern ====== */
 function render(keepFocus){
+  ui.rday=today();
   updateHeader();
   document.getElementById('nav').innerHTML=TABS.map(function(t){return '<button class="'+(ui.tab===t[0]||(ui.tab==='review'&&t[0]==='plan')||(ui.tab==='buch'&&t[0]==='heute')?'on':'')+'" data-a="tab" data-v="'+t[0]+'" aria-label="'+t[1]+'">'+IC[t[0]]+t[1]+'</button>';}).join('');
   var v={heute:viewHeute,abend:viewAbend,morgen:viewMorgen,plan:viewPlan,review:viewReview,buch:viewBuch,auswertung:viewAuswertung,daten:viewDaten}[ui.tab];
   document.getElementById('app').innerHTML=v();
   var imp=document.getElementById('imp');
   if(imp)imp.addEventListener('change',importFile);
+  growAll();inkFill();
   if(keepFocus){var inp=document.querySelector('#app form.add input[type=text]');if(inp)inp.focus();}
 }
 
@@ -1140,19 +1366,20 @@ var actions={
   star:function(d){var t=findTask(d.dt,d.id);if(!t)return;if(!t.star&&tasksOf(d.dt).filter(function(x){return x.star;}).length>=3){toast('Maximal 3 Top-Aufgaben');return;}t.star=!t.star;save();render();},
   del:function(d){var ts=ensureDay(d.dt).tasks;state.days[d.dt].tasks=ts.filter(function(x){return x.id!==d.id;});tomb(d.dt,[d.id]);save();render();},
   move:function(d){var t=findTask(d.dt,d.id);if(!t)return;var to=ensureDay(addDays(d.dt,1));state.days[d.dt].tasks=state.days[d.dt].tasks.filter(function(x){return x.id!==d.id;});tomb(d.dt,[d.id]);t.done=false;to.tasks.push(t);save();render();toast('Auf morgen geschoben');},
-  moveall:function(){var t=today(),day=ensureDay(t),to=ensureDay(addDays(t,1)),open=day.tasks.filter(function(x){return !x.done;});day.tasks=day.tasks.filter(function(x){return x.done;});tomb(t,open.map(function(x){return x.id;}));open.forEach(function(x){to.tasks.push(x);});save();render();toast(open.length+' Aufgaben auf morgen geschoben');},
+  moveall:function(){var t=shownDay(),day=ensureDay(t),to=ensureDay(addDays(t,1)),open=day.tasks.filter(function(x){return !x.done;});day.tasks=day.tasks.filter(function(x){return x.done;});tomb(t,open.map(function(x){return x.id;}));open.forEach(function(x){to.tasks.push(x);});save();render();toast(open.length+' Aufgaben auf morgen geschoben');},
   step:function(d){ui.step=+d.n;ui.editReview=true;render();window.scrollTo(0,0);},
   reopen:function(){ui.editReview=true;ui.step=1;render();},
-  finish:function(){var d=ensureDay(today());d.reviewed=true;save();ui.step=1;ui.editReview=false;render();toast('Tag abgeschlossen – Serie: '+streak());},
+  finish:function(){var d=ensureDay(shownDay());d.reviewed=true;save();ui.step=1;ui.editReview=false;render();toast('Tag abgeschlossen – Serie: '+streak());},
   hm:function(d){ui.hm=d.v;render();},
-  habit:function(d){var day=ensureDay(today());if(!day.habits)day.habits={};if(day.habits[d.id])delete day.habits[d.id];else day.habits[d.id]=1;save();render();},
+  habit:function(d){var day=ensureDay(shownDay());if(!day.habits)day.habits={};if(day.habits[d.id])delete day.habits[d.id];else day.habits[d.id]=1;save();render();},
   hdel:function(d){state.habits=state.habits.filter(function(x){return x.id!==d.id;});save();render();},
   night:function(d){try{localStorage.setItem(NIGHT_KEY,d.v);}catch(e){}applyNight();render();},
   nightlvl:function(d){try{localStorage.setItem(NIGHT_LVL_KEY,d.v);}catch(e){}applyNight();render();},
+  ink:function(d){inkOpen(d.dt);},
   book:function(){ui.bday=today();ui.tab='buch';render();window.scrollTo(0,0);},
   bpage:function(d){if(d.v){ui.bday=d.v;render();}},
   tpopen:function(d){ui.tpOpen=d.dt;render();},
-  chal:function(){var d=ensureDay(today());if(d.chal)delete d.chal;else d.chal=1;save();render();},
+  chal:function(){var d=ensureDay(shownDay());if(d.chal)delete d.chal;else d.chal=1;save();render();},
   hsel:function(d){ui.hsel=d.id;render();},
   review:function(d){ui.ry=+d.y;ui.tab='review';render();window.scrollTo(0,0);},
   print:function(){window.print();},
@@ -1165,23 +1392,37 @@ var actions={
   authback:function(){authUI.stage='email';authUI.err='';render();},
   metric:function(d){ui.metric=d.v;render();},
   export:function(){
-    var name='lebenskompass-backup-'+today()+'.json',txt=JSON.stringify(state,null,2);
+    if(!window.indexedDB||!Object.keys(inkIdx).length){exportWith(null);return;}
+    inkAll().then(exportWith,function(){toast('Achtung: Handschrift fehlt in dieser Sicherung');exportWith(null);});
+  }
+};
+function exportWith(ink){
+    var name='lebenskompass-backup-'+today()+'.json',out=JSON.parse(JSON.stringify(state));
+    if(ink)out.ink=ink.map(function(d){return {k:d.k,s:d.s,x:d.x};});
+    var txt=JSON.stringify(out);
     function done(){lsSet(BK_KEY,Date.now());updateAlert();if(ui.tab==='daten')render();toast('Sicherung erstellt');}
     function dl(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);done();}
     var f=null;try{f=new File([txt],name,{type:'application/json'});}catch(e){}
     if(f&&window.matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[f]}))
       navigator.share({files:[f]}).then(done,function(e){if(!e||e.name!=='AbortError')dl();});
     else dl();
-  }
-};
+}
+function importInk(list){
+  return (Array.isArray(list)?list:[]).filter(function(d){return d&&/^\d{4}-\d{2}-\d{2}$/.test(d.k)&&Array.isArray(d.s);}).reduce(function(p,d){return p.then(function(){return inkLoad(d.k);}).then(function(doc){
+    /* Beim Zurückspielen gewinnt die Sicherung: dort vorhandene Striche kommen wieder, auch wenn sie inzwischen gelöscht wurden. */
+    var has={};doc.s.forEach(function(s){has[s.i]=1;});
+    d.s.forEach(function(s){if(!s||!s.i||!Array.isArray(s.p)||has[s.i])return;if(doc.x[s.i])s.i=uid();doc.s.push(s);});
+    doc.d=true;doc.v++;return inkPut(doc);});},Promise.resolve());
+}
 function importFile(e){
   var f=e.target.files&&e.target.files[0];if(!f)return;
   var r=new FileReader();
   r.onload=function(){
     try{
       var s=JSON.parse(r.result);
+      var ink=s&&s.ink;if(s)delete s.ink;
       s=norm(s);if(!s)throw new Error('format');
-      state=s;var now=Date.now();Object.keys(itemsOf(state)).forEach(function(k){state._u[k]=now;});lastItems=itemsOf(state);persist();scheduleSync();render();toast('Sicherung importiert');
+      state=s;var now=Date.now();Object.keys(itemsOf(state)).forEach(function(k){state._u[k]=now;});lastItems=itemsOf(state);persist();render();importInk(ink).then(function(){toast('Sicherung importiert');},function(){toast('Einträge importiert, Handschrift nicht');}).then(function(){scheduleSync();if(ui.tab!=='daten')render();});
     }catch(err){toast('Datei ist keine gültige Sicherung');}
   };
   r.readAsText(f);
@@ -1215,8 +1456,11 @@ document.addEventListener('submit',function(e){
     render();
   }
 });
+/* Felder wachsen mit und lassen unten immer eine Zeile frei. Beim Schreiben nie schrumpfen, damit nichts springt. */
+function grow(el){if(el.scrollHeight>el.clientHeight-(el.value?30:0)+1&&el.value)el.style.height=(el.scrollHeight+(el.scrollHeight>el.clientHeight?30:0)+2)+'px';}
+function growAll(){Array.prototype.forEach.call(document.querySelectorAll('#app textarea'),grow);}
 document.addEventListener('input',function(e){
-  var el=e.target;if(!el.dataset||!el.dataset.i)return;
+  var el=e.target;if(el.tagName==='TEXTAREA')grow(el);if(!el.dataset||!el.dataset.i)return;
   var k=el.dataset.k;
   if(el.dataset.i==='bdate'){if(/^\d{4}-\d{2}-\d{2}$/.test(el.value)){ui.bday=el.value;if(!state.days[el.value]){}render();}return;}
   if(el.dataset.i==='name'){state.name=el.value.slice(0,30);save();return;}
@@ -1225,7 +1469,7 @@ document.addEventListener('input',function(e){
   if(el.dataset.i==='rad'){var rk='w:'+period('w',ui.off).key;if(!state.notes[rk])state.notes[rk]={};if(!state.notes[rk].rad)state.notes[rk].rad={};state.notes[rk].rad[k]=+el.value;var ou=el.nextElementSibling;if(ou)ou.textContent=el.value;save();return;}
   if(el.dataset.i==='vision'){state.vision[k]=el.value.slice(0,1000);save();return;}
   if(el.dataset.i==='note'){var nk=ui.hz+':'+period(ui.hz,ui.off).key;if(!state.notes[nk])state.notes[nk]={};state.notes[nk][k]=el.value.slice(0,2000);save();return;}
-  var d=ensureDay(today());
+  var d=ensureDay(shownDay());
   if(el.dataset.i==='rating'){d.ratings[k]=+el.value;var o=document.getElementById('o_'+k);if(o)o.textContent=el.value;}
   else if(el.dataset.i==='text'){d[k]=el.value;}
   else if(el.dataset.i==='erfolg'){d.erfolge[+k]=el.value;}
@@ -1234,13 +1478,13 @@ document.addEventListener('input',function(e){
 /* Ein Regler zählt erst als bewertet, wenn er berührt wurde. */
 document.addEventListener('change',function(e){var el=e.target;if(el.dataset&&el.dataset.i==='rad'){var y=window.scrollY;render();window.scrollTo(0,y);}});
 document.addEventListener('pointerdown',function(e){
-  var el=e.target;if(el.dataset&&el.dataset.i==='rating'){var d=ensureDay(today());if(typeof d.ratings[el.dataset.k]!=='number'){d.ratings[el.dataset.k]=+el.value;var o=document.getElementById('o_'+el.dataset.k);if(o)o.textContent=el.value;save();}}
+  var el=e.target;if(el.dataset&&el.dataset.i==='rating'){var d=ensureDay(shownDay());if(typeof d.ratings[el.dataset.k]!=='number'){d.ratings[el.dataset.k]=+el.value;var o=document.getElementById('o_'+el.dataset.k);if(o)o.textContent=el.value;save();}}
 });
-window.LK={state:function(){return state;},today:today,streak:streak,insights:insights,reload:function(){state=load();lastItems=itemsOf(state);render();},sync:syncNow};
+window.LK={state:function(){return state;},today:today,streak:streak,insights:insights,reload:function(){state=load();lastItems=itemsOf(state);render();},sync:syncNow,ink:inkLoad};
 document.addEventListener('visibilitychange',function(){if(!document.hidden){syncNow();if(sync.deferRender){sync.deferRender=false;render();}}});
 setInterval(function(){if(!document.hidden)syncNow();},60000);
 document.addEventListener('focusout',function(){if(sync.deferRender){setTimeout(function(){var a=document.activeElement;if(!(a&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))){sync.deferRender=false;render();}},50);}});
-(function(){var x0=null;document.addEventListener('touchstart',function(e){if(ui.tab==='buch')x0=e.touches[0].clientX;},{passive:true});
+(function(){var x0=null;document.addEventListener('touchstart',function(e){if(ui.tab==='buch'&&!inkUI)x0=e.touches[0].clientX;},{passive:true});
 document.addEventListener('touchend',function(e){if(ui.tab!=='buch'||x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)<60)return;var b=document.querySelectorAll('[data-a=bpage]')[dx>0?0:1];if(b&&!b.disabled)b.click();},{passive:true});})();
 /* MB FIT auf demselben Gerät/derselben Adresse: automatisch abhaken */
 function autoFit(){
@@ -1250,17 +1494,22 @@ function autoFit(){
   days.forEach(function(dt){
     var d=null;function tick(re){state.habits.forEach(function(x){if(re.test(x.name)){d=d||ensureDay(dt);if(!d.habits)d.habits={};if(!d.habits[x.id]){d.habits[x.id]=1;n++;}}});}
     var es=db.entries.filter(function(e){return e&&e.date===dt;}),kc=es.reduce(function(a,e){return a+(+e.kcal||0);},0),kt=db.profile&&+db.profile.kcalTarget||0;
-    if((dt<t||h>=20)&&es.length&&kt&&kc<=kt)tick(/kcal|kalorien/i);
+    if((dt<t||h>=20||h<DAY_START)&&es.length&&kt&&kc<=kt)tick(/kcal|kalorien/i);
     var log=db.suppLog&&db.suppLog[dt]||{};(db.supplements||[]).forEach(function(sp){if(log[sp.id]&&sp.name){var key=String(sp.name).split(/[\s(]/)[0].toLowerCase();if(key.length>=3)tick(new RegExp(key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'));}});
   });
   if(n){save();toast('Aus MB FIT übernommen: '+n+' Gewohnheit'+(n>1?'en':''));}
 }
 takeHash();
 autoFit();
-document.addEventListener('visibilitychange',function(){if(!document.hidden){autoFit();if(ui.tab==='heute')render();}});
+/* Neuer Tag: beim Zurückkehren sofort umblättern, sonst erst, wenn gerade nichts geschrieben wird. */
+document.addEventListener('visibilitychange',function(){if(document.hidden){inkFlush();return;}autoFit();if(inkUI)return;if(ui.rday!==today()){ui.step=1;ui.editReview=false;render();}else if(ui.tab==='heute')renderSoon();});
+window.addEventListener('pagehide',inkFlush);
+setInterval(function(){if(!document.hidden&&ui.rday!==today())renderSoon();},60000);
 window.addEventListener('hashchange',function(){if((location.hash||'').length>3){takeHash();render();syncNow();}});
 applyNight();setInterval(applyNight,300000);
 render();
+inkInit();
+if(navigator.storage&&navigator.storage.persist&&hasEntries())navigator.storage.persist().catch(function(){});
 syncNow();
 // Handy gedreht / Fenster geändert: Diagramme passend neu zeichnen, aber nie mitten im Tippen.
 (function(){var lw=window.innerWidth,tm=null;window.addEventListener('resize',function(){clearTimeout(tm);tm=setTimeout(function(){var w=window.innerWidth,ae=document.activeElement;if(Math.abs(w-lw)<40)return;if(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))return;lw=w;render();},250);});})();

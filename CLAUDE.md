@@ -83,6 +83,9 @@ Neue Bugs → zuerst einen Test schreiben, der ihn zeigt, dann fixen.
   `git fetch --depth=50 origin master && git rebase origin/master`, Versionsnummern bei Konflikt hochzählen.
 - Lebenskompass-Sync: Supabase-Projekt `ckscoezravjwtcrjxckr` (Tabelle `journal`). Free Plan pausiert bei Inaktivität →
   Cloudflare-Worker `lebenskompass-wach/` fragt täglich an (Deploy: `npx wrangler deploy` in dem Ordner).
+- Lebenskompass-Tag beginnt um 3 Uhr (`DAY_START`), Eingaben gehören zum angezeigten Tag (`shownDay()`). Handschrift: Striche in
+  IndexedDB `lebenskompass`/`ink` + Tabelle `lk_docs` (Key `ink:JJJJ-MM-TT`), Zusammenführen als Vereinigung der Striche.
+- MB FIT: `rollDay()` blättert auf den neuen Tag um, wenn die App über Nacht offen blieb.
 - Lebenskompass-Übergabe: Link `#toLK` → `lebenskompassLink()` (nur #-Teil der Adresse, kein Server).
 
 ## Deploy
