@@ -1,7 +1,7 @@
 // FitTracker — 100% client-side (GitHub Pages). Daten im Browser: localStorage + IndexedDB (Fotos).
 // iOS-Safari-robust: kein structuredClone im Hot-Path, defensiver Boot, sichtbarer Fehler statt stiller Tod.
 "use strict";
-const APP_VERSION = "v26 · 2026-12-29";
+const APP_VERSION = "v27 · 2026-12-29";
 
 const $ = (s) => document.querySelector(s);
 const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
@@ -252,10 +252,11 @@ let _counted = false;
 function countUp(id, to) {
   const el = $("#" + id); if (!el) return;
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  countUp.run = (countUp.run || 0) + 1; const run = countUp.run; // neuer Wert bricht die laufende Animation ab
   if (_counted || reduce || !window.requestAnimationFrame) { el.textContent = to; _counted = true; return; }
   _counted = true;
   const t0 = performance.now(), dur = 900;
-  const step = (t) => { const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); };
+  const step = (t) => { if (run !== countUp.run) return; const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 3); el.textContent = Math.round(to * e); if (k < 1) requestAnimationFrame(step); };
   requestAnimationFrame(step);
 }
 function renderSummary() {

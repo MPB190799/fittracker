@@ -285,5 +285,15 @@ await page.fill("#weightInput", "109.6"); await page.fill("#bfScaleInput", "31.5
   await p2.close();
 }
 
+// 23) Neuer Wert während der Start-Animation gewinnt (z. B. Geräte-Abgleich beim Öffnen)
+{
+  const p3 = await browser.newPage(); await p3.route(/^(?!http:\/\/localhost)/, (r) => r.abort());
+  await p3.goto(BASE);
+  await p3.evaluate(() => { _counted = false; countUp("restKcal", 2200); countUp("restKcal", 1500); });
+  await p3.waitForTimeout(1300);
+  (await p3.textContent("#restKcal")) === "1500" ? ok("Start-Animation überschreibt neuen Wert nicht") : fail("restKcal: " + await p3.textContent("#restKcal"));
+  await p3.close();
+}
+
 errors.length ? fail("JS-Fehler: " + errors.join(" | ")) : ok("keine JS-Fehler");
 await browser.close();
