@@ -17,6 +17,7 @@ jobs:
           sleep 1
           node tests/smoke.mjs
           node tests/sync.mjs
+          node tests/aufnahmen.mjs
 
   # Worker automatisch deployen — läuft erst, wenn im Repo die Secrets CLOUDFLARE_API_TOKEN
   # (+ CLOUDFLARE_ACCOUNT_ID) hinterlegt sind. Ohne Secrets wird der Schritt übersprungen.
