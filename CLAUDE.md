@@ -77,7 +77,7 @@ Whoop-Körperdaten an einem Ort. Ein Nutzer (Marco), iPhone-Safari als Hauptger�
 ```bash
 node --check app.js && node --check sync.js && node --check whoop-worker/src/worker.js
 node tests/worker.test.mjs                         # Worker-Logik, alles gemockt
-python3 -m http.server 8099 & node tests/smoke.mjs && node tests/sync.mjs # Browser-Tests (braucht playwright)
+python3 -m http.server 8099 & node tests/smoke.mjs && node tests/sync.mjs && node tests/aufnahmen.mjs # Browser-Tests (braucht playwright)
 ```
 Läuft automatisch per GitHub Action `.github/workflows/check.yml` bei jedem Push.
 Neue Bugs → zuerst einen Test schreiben, der ihn zeigt, dann fixen.
@@ -91,6 +91,10 @@ Neue Bugs → zuerst einen Test schreiben, der ihn zeigt, dann fixen.
   IndexedDB `lebenskompass`/`ink` + Tabelle `lk_docs` (Key `ink:JJJJ-MM-TT`), Zusammenführen als Vereinigung der Striche.
 - MB FIT: `rollDay()` blättert auf den neuen Tag um, wenn die App über Nacht offen blieb.
 - Lebenskompass-Übergabe: abgemeldet per Link `#toLK` (nur #-Teil der Adresse), angemeldet automatisch über die Datenbank.
+
+- Lebenskompass-Videoaufnahmen (`auf*`-Funktionen, Test `tests/aufnahmen.mjs`): Liste kommt von der Flotte über die RPCs
+  `aufnahmen_lesen`/`aufnahmen_melden` (eigene Tabellen, Schlüssel je Gerät in `lebenskompass.aufnahmen`, nie im Repo). Höchstens eine
+  Aufgabe (`id` beginnt mit `auf-`) pro Tag; angemeldet erst NACH dem Zusammenführen einplanen, sonst gehen Texte anderer Geräte verloren.
 
 ## Deploy
 - App: Push auf `master` → GitHub Pages.
