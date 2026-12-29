@@ -5,7 +5,7 @@ Whoop-Körperdaten an einem Ort. Ein Nutzer (Marco), iPhone-Safari als Hauptger�
 
 ## Architektur
 - **PWA, 100 % statisch** auf GitHub Pages (`https://mpb190799.github.io/fittracker/`, Branch `master`).
-  Vanilla JS/HTML/CSS, kein Build, keine Frameworks. Dateien: `index.html`, `app.js`, `style.css`, `sw.js`.
+  Vanilla JS/HTML/CSS, kein Build, keine Frameworks. Dateien: `index.html`, `app.js`, `sync.js`, `style.css`, `sw.js`.
 - **Daten lokal**: `localStorage` Key `fittracker:db` (Form siehe `DEFAULT` in app.js) + IndexedDB für Fotos.
   Jede Änderung an der Datenform muss in `normalizeState()` abgesichert werden (alte Backups!).
 - **Cloudflare Worker** `whoop-worker/` (`fittracker-whoop.mbcapitalstrategies.workers.dev`):
@@ -18,7 +18,11 @@ Whoop-Körperdaten an einem Ort. Ein Nutzer (Marco), iPhone-Safari als Hauptger�
 ## Regeln
 - Alles, was lokal und kostenlos geht, direkt umsetzen. Alles mit laufenden Kosten (neue APIs, KI-Calls,
   bezahlte Dienste) vorher mit Marco abstimmen.
-- Datenschutz ist ein Kernziel: keine neuen Drittanbieter ohne Rückfrage; Daten bleiben lokal.
+- Datenschutz ist ein Kernziel: keine neuen Drittanbieter ohne Rückfrage. Ausnahme mit Marcos Zustimmung (29.12.2026):
+  Geräte-Abgleich über seine Supabase-Datenbank (`sync.js`). Fotos und Whoop-Schlüssel bleiben immer lokal.
+- Geräte-Abgleich (`sync.js`): Tabelle `lk_docs`, Zeilen `fit:base` und `fit:JJJJ-MM`, je Einzelwert Zeitstempel, neuer gewinnt,
+  Löschvermerke in `x`. Neue Felder im State müssen in `items()`/`setItem()` ergänzt werden, sonst werden sie nicht abgeglichen.
+  Vergleiche immer über `canon()` (jsonb sortiert Felder um). Der Lebenskompass liest dieselben Zeilen (`fitPull`).
 - iOS-Safari-robust bleiben: kein `structuredClone` im Hot-Path, Fehler sichtbar über `#errbar`.
 - Nur LESEN darf keinen State anlegen (Lehre aus Bug 11/2026: leere Journal-/Supplement-Tage verzerrten
   die Auswertungen). Schreib-Helfer: `jTodayW()`, `suppTakenMapW()`.
@@ -54,7 +58,7 @@ Whoop-Körperdaten an einem Ort. Ein Nutzer (Marco), iPhone-Safari als Hauptger�
 - Waagen-Körperfett `weights[].bfScale`: zweite Quelle hinter Maßband (Navy) — Bioimpedanz nur als Trend.
 - Whoop-Bonus (`whoopBonus`): Whoop-Tagesverbrauch über Plan-/Messverbrauch → 50 % davon ins Tagesziel (abschaltbar).
 - Wochen-Check (`checkinSuggestion`): alle 7 Tage neues kcal-Ziel vorschlagen (Messung, sonst Formel).
-- Backup (`doBackup`): Teilen-Menü (→ OneDrive), sonst Download; Erinnerung nach 7 Tagen (`fittracker:lastBackup`).
+- Backup (`doBackup`): Teilen-Menü (→ OneDrive), sonst Download; Erinnerung nach 7 Tagen, mit aktivem Abgleich nach 30 (`fittracker:lastBackup`).
 - Krafttraining/Sport = Journal-Flags `kraft`/`sport`, Karte „Training heute“ im Tagebuch.
 - Kalorienziel-Automatik (`adaptiveEstimate`): Verbrauch = Ø kcal (Tage ≥ 800 kcal) − Gewichtstrend × 7700.
   Nie ohne genug Daten schätzen; Plausibilität 1200–6000 kcal und ≤ 2 kg/Woche Trend (Tippfehler-Schutz);
@@ -71,9 +75,9 @@ Whoop-Körperdaten an einem Ort. Ein Nutzer (Marco), iPhone-Safari als Hauptger�
 
 ## Prüfen (Definition of Done)
 ```bash
-node --check app.js && node --check whoop-worker/src/worker.js
+node --check app.js && node --check sync.js && node --check whoop-worker/src/worker.js
 node tests/worker.test.mjs                         # Worker-Logik, alles gemockt
-python3 -m http.server 8099 & node tests/smoke.mjs # Browser-Smoke-Test (braucht playwright)
+python3 -m http.server 8099 & node tests/smoke.mjs && node tests/sync.mjs # Browser-Tests (braucht playwright)
 ```
 Läuft automatisch per GitHub Action `.github/workflows/check.yml` bei jedem Push.
 Neue Bugs → zuerst einen Test schreiben, der ihn zeigt, dann fixen.
@@ -86,7 +90,7 @@ Neue Bugs → zuerst einen Test schreiben, der ihn zeigt, dann fixen.
 - Lebenskompass-Tag beginnt um 3 Uhr (`DAY_START`), Eingaben gehören zum angezeigten Tag (`shownDay()`). Handschrift: Striche in
   IndexedDB `lebenskompass`/`ink` + Tabelle `lk_docs` (Key `ink:JJJJ-MM-TT`), Zusammenführen als Vereinigung der Striche.
 - MB FIT: `rollDay()` blättert auf den neuen Tag um, wenn die App über Nacht offen blieb.
-- Lebenskompass-Übergabe: Link `#toLK` → `lebenskompassLink()` (nur #-Teil der Adresse, kein Server).
+- Lebenskompass-Übergabe: abgemeldet per Link `#toLK` (nur #-Teil der Adresse), angemeldet automatisch über die Datenbank.
 
 ## Deploy
 - App: Push auf `master` → GitHub Pages.

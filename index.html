@@ -346,9 +346,13 @@
         <h2>Mahlzeiten-Vorlagen</h2>
         <div id="tplList"><!-- injected --></div>
       </div>
+      <div class="card" id="syncCard">
+        <h2>Geräte-Abgleich</h2>
+        <div id="syncBox"></div>
+      </div>
       <div class="card">
         <h2>Backup</h2>
-        <p class="hint">Deine Daten liegen nur auf diesem Handy. „Backup sichern“ öffnet das Teilen-Menü — dort <b>OneDrive</b> wählen. Die App erinnert dich jede Woche daran. <span id="lastBackupTxt"></span></p>
+        <p class="hint">Enthält alles, auch deine Fotos. „Backup sichern“ öffnet das Teilen-Menü — dort <b>OneDrive</b> wählen. Die App erinnert dich daran: jede Woche, mit Geräte-Abgleich einmal im Monat. <span id="lastBackupTxt"></span></p>
         <div class="row">
           <button class="ghost" id="exportBtn">Backup sichern</button>
           <button class="ghost" id="importBtn">Backup importieren</button>
@@ -485,5 +489,6 @@
   </div>
 
   <script src="app.js"></script>
+  <script src="sync.js"></script>
 </body>
 </html>

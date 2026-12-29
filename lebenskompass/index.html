@@ -366,13 +366,19 @@ function persist(){
   catch(e){storageOK=false;toast('Speichern im Browser nicht möglich – bitte Backup exportieren');}
 }
 /* Jedes Element (Tag, Zielliste, Notiz, Stammdaten) bekommt einen Zeitstempel; so lassen sich Geräte zusammenführen. */
+/* Schlüssel sortiert: die Datenbank liefert Felder in anderer Reihenfolge zurück, sonst gälte alles als geändert. */
+function canon(v){
+  if(v===null||typeof v!=='object')return JSON.stringify(v);
+  if(Array.isArray(v))return '['+v.map(function(x){return canon(x===undefined?null:x);}).join(',')+']';
+  return '{'+Object.keys(v).filter(function(k){return v[k]!==undefined;}).sort().map(function(k){return JSON.stringify(k)+':'+canon(v[k]);}).join(',')+'}';
+}
 function itemsOf(s){
   var o={};
-  Object.keys(s.days).forEach(function(dt){o['d:'+dt]=JSON.stringify(s.days[dt]);});
-  ['w','m','q','y'].forEach(function(h){Object.keys(s.goals[h]||{}).forEach(function(k){o['g:'+h+':'+k]=JSON.stringify(s.goals[h][k]);});});
-  Object.keys(s.notes).forEach(function(k){o['n:'+k]=JSON.stringify(s.notes[k]);});
-  o.meta=JSON.stringify({name:s.name,areas:s.areas,habits:s.habits});
-  o.vision=JSON.stringify(s.vision);
+  Object.keys(s.days).forEach(function(dt){o['d:'+dt]=canon(s.days[dt]);});
+  ['w','m','q','y'].forEach(function(h){Object.keys(s.goals[h]||{}).forEach(function(k){o['g:'+h+':'+k]=canon(s.goals[h][k]);});});
+  Object.keys(s.notes).forEach(function(k){o['n:'+k]=canon(s.notes[k]);});
+  o.meta=canon({name:s.name,areas:s.areas,habits:s.habits});
+  o.vision=canon(s.vision);
   return o;
 }
 var lastItems=itemsOf(state);
@@ -743,7 +749,7 @@ function viewDaten(){
     '<div class="card"><h2>Gewohnheiten</h2><div class="pill" style="margin-bottom:14px">'+state.habits.map(function(x){return '<button type="button" data-a="hdel" data-id="'+esc(x.id)+'" title="Entfernen">'+esc(x.name)+' ✕</button>';}).join('')+'</div><form class="add" data-f="habit"><input type="text" name="habit" placeholder="Neue Gewohnheit …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
     '<div class="card"><h2>Lebensbereiche</h2><div class="pill" style="margin-bottom:14px">'+state.areas.map(function(a){return '<button type="button" style="cursor:default">'+esc(a)+'</button>';}).join('')+'</div>'+
     '<form class="add" data-f="area"><input type="text" name="area" placeholder="Neuer Bereich …" maxlength="40" autocomplete="off"><button class="btn" type="submit">Ergänzen</button></form></div>'+
-    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 12</div>';
+    '<img class="logo-full" alt="MB Capital Strategies" src="'+LOGO_URI+'"><div class="hint" style="text-align:center;letter-spacing:.14em;font-size:.7rem;text-transform:uppercase">Lebenskompass · Version 13</div>';
 }
 
 /* ====== Planung: Woche / Monat / Quartal / Jahr ====== */
@@ -1048,7 +1054,7 @@ function mergeRemote(remote){
       state._u[k]=Math.max(lu,ru);changed=true;
     }else if(isDay){
       var m=mergeDay(state.days[dk],v);
-      if(JSON.stringify(m)!==JSON.stringify(state.days[dk])){state.days[dk]=m;changed=true;}
+      if(canon(m)!==canon(state.days[dk])){state.days[dk]=m;changed=true;}
     }
   });
   (remote.areas||[]).forEach(function(a){if(state.areas.indexOf(a)<0){state.areas.push(a);changed=true;}});
@@ -1081,7 +1087,7 @@ function syncNow(){
       if(remote&&sameItems(state,norm(JSON.parse(JSON.stringify(remote)))))return;
       return sbFetch('POST','/rest/v1/journal?on_conflict=user_id',{user_id:s.uid,data:state,updated_at:new Date().toISOString()},s.at,{'Prefer':'resolution=merge-duplicates,return=minimal'});
     });
-  }).then(inkSync).then(function(){sync.ok=Date.now();sync.msg='';sync.fails=0;lsSet(SYNC_OK_KEY,sync.ok);},function(e){
+  }).then(inkSync).then(fitPull).then(function(){sync.ok=Date.now();sync.msg='';sync.fails=0;lsSet(SYNC_OK_KEY,sync.ok);},function(e){
     if(e&&e.message==='nologin'){sync.msg='';}
     else if(e&&(e.status===400||e.status===401||e.status===403)){sync.msg='bitte neu anmelden';setSess(null);}
     else{sync.msg='Sync nicht erreichbar';sync.fails++;}
@@ -1110,7 +1116,7 @@ function takeHash(){
 function sendCode(email){
   authUI.busy=true;authUI.err='';render();
   sbFetch('POST','/auth/v1/otp?redirect_to='+encodeURIComponent(APP_URL),{email:email,create_user:true}).then(function(){authUI.stage='code';authUI.email=email;authUI.busy=false;render();},
-    function(e){authUI.busy=false;authUI.err='Senden fehlgeschlagen: '+e.message;render();});
+    function(e){authUI.busy=false;authUI.err=e.status===429?'Es sind nur wenige Mails pro Stunde möglich. Bitte später noch einmal versuchen.':'Senden fehlgeschlagen: '+e.message;render();});
 }
 function verifyCode(code){
   if(code.indexOf('access_token=')>=0){
@@ -1371,7 +1377,7 @@ var actions={
   reopen:function(){ui.editReview=true;ui.step=1;render();},
   finish:function(){var d=ensureDay(shownDay());d.reviewed=true;save();ui.step=1;ui.editReview=false;render();toast('Tag abgeschlossen – Serie: '+streak());},
   hm:function(d){ui.hm=d.v;render();},
-  habit:function(d){var day=ensureDay(shownDay());if(!day.habits)day.habits={};if(day.habits[d.id])delete day.habits[d.id];else day.habits[d.id]=1;save();render();},
+  habit:function(d){var day=ensureDay(shownDay());if(!day.habits)day.habits={};if(day.habits[d.id])day.habits[d.id]=0;/* bewusst abgewählt: MB FIT hakt nicht wieder an */else day.habits[d.id]=1;save();render();},
   hdel:function(d){state.habits=state.habits.filter(function(x){return x.id!==d.id;});save();render();},
   night:function(d){try{localStorage.setItem(NIGHT_KEY,d.v);}catch(e){}applyNight();render();},
   nightlvl:function(d){try{localStorage.setItem(NIGHT_LVL_KEY,d.v);}catch(e){}applyNight();render();},
@@ -1487,17 +1493,38 @@ document.addEventListener('focusout',function(){if(sync.deferRender){setTimeout(
 (function(){var x0=null;document.addEventListener('touchstart',function(e){if(ui.tab==='buch'&&!inkUI)x0=e.touches[0].clientX;},{passive:true});
 document.addEventListener('touchend',function(e){if(ui.tab!=='buch'||x0===null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)<60)return;var b=document.querySelectorAll('[data-a=bpage]')[dx>0?0:1];if(b&&!b.disabled)b.click();},{passive:true});})();
 /* MB FIT auf demselben Gerät/derselben Adresse: automatisch abhaken */
-function autoFit(){
-  var raw;try{raw=localStorage.getItem('fittracker:db');}catch(e){return;}if(!raw)return;
-  var db;try{db=JSON.parse(raw);}catch(e){return;}if(!db||!Array.isArray(db.entries))return;
+var fitCloud={r:{},docs:{}};
+/* MB FIT vom iPhone: Kcal-Ziel und Supplements aus der gemeinsamen Datenbank holen (Aufbau siehe sync.js im Repo). */
+function fitPull(){
+  if(!getSess())return Promise.resolve();
+  var t=today(),want=['base',t.slice(0,7),addDays(t,-1).slice(0,7)].filter(function(x,i,a){return a.indexOf(x)===i;});
+  return ensureToken().then(function(s){
+    return sbFetch('GET','/rest/v1/lk_docs?select=key,updated_at&key=in.('+want.map(function(w){return 'fit:'+w;}).join(',')+')',null,s.at).then(function(rows){
+      return Promise.all((rows||[]).filter(function(r){return fitCloud.r[r.key]!==r.updated_at;}).map(function(r){
+        return sbFetch('GET','/rest/v1/lk_docs?select=data,updated_at&key=eq.'+r.key,null,s.at).then(function(x){if(x&&x[0]){fitCloud.docs[r.key]=x[0].data;fitCloud.r[r.key]=x[0].updated_at;}});}));
+    });
+  }).then(function(){
+    var db={entries:[],supplements:[],suppLog:{},profile:{}};
+    Object.keys(fitCloud.docs).forEach(function(dk){var it=fitCloud.docs[dk].i||{};Object.keys(it).forEach(function(k){
+      var v=it[k][1],p=k.split(':');
+      if(p[0]==='e')db.entries.push(v);else if(p[0]==='s')db.supplements.push(v);else if(k==='p:kcalTarget')db.profile.kcalTarget=v;
+      else if(p[0]==='sl'){(db.suppLog[p[1]]=db.suppLog[p[1]]||{})[p.slice(2).join(':')]=v;}
+    });});
+    autoFit(db);
+  }).catch(function(){});
+}
+function autoFit(given){
+  var db=given;
+  if(!db){var raw;try{raw=localStorage.getItem('fittracker:db');}catch(e){return;}if(!raw)return;
+  try{db=JSON.parse(raw);}catch(e){return;}}if(!db||!Array.isArray(db.entries))return;
   var t=today(),h=new Date().getHours(),days=[addDays(t,-1),t],n=0;
   days.forEach(function(dt){
-    var d=null;function tick(re){state.habits.forEach(function(x){if(re.test(x.name)){d=d||ensureDay(dt);if(!d.habits)d.habits={};if(!d.habits[x.id]){d.habits[x.id]=1;n++;}}});}
+    var d=null;function tick(re){state.habits.forEach(function(x){if(re.test(x.name)){d=d||ensureDay(dt);if(!d.habits)d.habits={};if(!(x.id in d.habits)){d.habits[x.id]=1;n++;}}});}
     var es=db.entries.filter(function(e){return e&&e.date===dt;}),kc=es.reduce(function(a,e){return a+(+e.kcal||0);},0),kt=db.profile&&+db.profile.kcalTarget||0;
     if((dt<t||h>=20||h<DAY_START)&&es.length&&kt&&kc<=kt)tick(/kcal|kalorien/i);
     var log=db.suppLog&&db.suppLog[dt]||{};(db.supplements||[]).forEach(function(sp){if(log[sp.id]&&sp.name){var key=String(sp.name).split(/[\s(]/)[0].toLowerCase();if(key.length>=3)tick(new RegExp(key.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'i'));}});
   });
-  if(n){save();toast('Aus MB FIT übernommen: '+n+' Gewohnheit'+(n>1?'en':''));}
+  if(n){save();if(given)renderSoon();toast('Aus MB FIT übernommen: '+n+' Gewohnheit'+(n>1?'en':''));}
 }
 takeHash();
 autoFit();

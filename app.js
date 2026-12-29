@@ -1,7 +1,7 @@
 // FitTracker — 100% client-side (GitHub Pages). Daten im Browser: localStorage + IndexedDB (Fotos).
 // iOS-Safari-robust: kein structuredClone im Hot-Path, defensiver Boot, sichtbarer Fehler statt stiller Tod.
 "use strict";
-const APP_VERSION = "v25 · 2026-12-28";
+const APP_VERSION = "v26 · 2026-12-29";
 
 const $ = (s) => document.querySelector(s);
 const on = (sel, ev, fn) => { const el = $(sel); if (el) el.addEventListener(ev, fn); };
@@ -187,7 +187,10 @@ function load() {
     return normalizeState(JSON.parse(raw));
   } catch (e) { console.error("load failed", e); return clone(DEFAULT); }
 }
-function persist() { try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { showErr("Speichern fehlgeschlagen (Speicher voll?)."); } }
+function persist() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state)); } catch (e) { showErr("Speichern fehlgeschlagen (Speicher voll?)."); return; }
+  if (typeof FitSync !== "undefined") FitSync.touch(); // Geräte-Abgleich (sync.js)
+}
 
 // ---------- IndexedDB für Foto-Blobs ----------
 function idb() {
@@ -226,6 +229,7 @@ function lebenskompassLink() {
   const kcalOk = es.length > 0 && kT > 0 && kcal <= kT;
   const taken = suppTakenMap();
   const supp = state.supplements.filter(s => taken[s.id]).map(s => s.name);
+  if (typeof FitSync !== "undefined" && FitSync.session()) return LK_URL; // Lebenskompass holt sich den Tag selbst
   return LK_URL + "#fit=" + selDate + "&kcal=" + (kcalOk ? 1 : 0) + "&supp=" + encodeURIComponent(supp.join("|"));
 }
 function dayEntries() { return state.entries.filter(e => e.date === selDate); }
@@ -476,7 +480,8 @@ function checkinSuggestion() {
 function renderNudges() {
   const box = $("#nudges"); if (!box) return;
   if (selDate !== today()) { box.innerHTML = ""; return; }
-  let html = "";
+  const sync = typeof FitSync !== "undefined" ? FitSync : null;
+  let html = sync ? sync.nudge() : "";
   const c = checkinSuggestion();
   if (c) html += `<div class="card nudge"><div class="nudge-t">Wochen-Check</div>
     <div class="nudge-s">Neues Tagesziel <b>${c.kcal} kcal</b> statt ${state.profile.kcalTarget} — ${c.why}.</div>
@@ -487,12 +492,13 @@ function renderNudges() {
       <div class="nudge-s">${lastPh ? "Letzte Fotos: " + dateLabel(lastPh) : "Noch keine Fotos"} — alle 3 Wochen zeigen dir, was die Waage nicht zeigt.</div>
       <div class="row nudge-b"><button class="primary" id="phNow">Fotos machen</button></div></div>`;
   const lb = lastBackup(), hasData = state.entries.length + state.weights.length > 0;
-  if (hasData && (!lb || lb <= dayOffset(today(), -7))) html += `<div class="card nudge"><div class="nudge-t">Backup fällig</div>
+  if (hasData && (!lb || lb <= dayOffset(today(), sync && sync.active() ? -30 : -7))) html += `<div class="card nudge"><div class="nudge-t">Backup fällig</div>
     <div class="nudge-s">${lb ? "Letztes Backup: " + dateLabel(lb) : "Du hast noch kein Backup"} — sichere deine Daten in OneDrive.</div>
     <div class="row nudge-b"><button class="primary" id="bkNow">Jetzt sichern</button></div></div>`;
   box.innerHTML = html;
   const ap = $("#ciApply"); if (ap) ap.onclick = () => { state.profile.kcalTarget = c.kcal; state.profile.lastCheckin = today(); persist(); fillGoals(); renderDiary(); renderNudges(); };
   const lt = $("#ciLater"); if (lt) lt.onclick = () => { state.profile.lastCheckin = today(); persist(); renderNudges(); };
+  if (sync) sync.bindNudge();
   const bk = $("#bkNow"); if (bk) bk.onclick = doBackup;
   const pn = $("#phNow"); if (pn) pn.onclick = () => switchTab("photos");
 }
@@ -1370,6 +1376,7 @@ on("#importFile", "change", async (e) => {
     if (!data.state) throw new Error("kein gültiges Backup");
     state = normalizeState(data.state);
     persist();
+    if (typeof FitSync !== "undefined") FitSync.imported();
     for (const [id, url] of Object.entries(data.photos || {})) await idbPut(id, url);
     renderAll(); alert("Backup eingespielt.");
   } catch (err) { alert("Import fehlgeschlagen: " + err.message); }
